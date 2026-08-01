@@ -1,0 +1,57 @@
+[
+  {
+    "id": "failure-modes-cross-lingual",
+    "question": "AI agents 在开放式研究中有哪些主要失败模式？",
+    "expected_source_pages": [1, 15],
+    "expected_keyword_groups": [
+      ["判断力", "可发表研究标准", "高质量研究标准"],
+      ["创造力", "创造性", "研究设计缺陷"],
+      ["回溯", "退回", "死胡同", "失败路线"],
+      ["资源意识", "上下文意识", "预算", "截止时间"],
+      ["指令漂移", "context rot", "上下文腐化"]
+    ],
+    "allowed_pages": [1, 15],
+    "min_citation_count": 1,
+    "should_refuse": false
+  },
+  {
+    "id": "engineering-capabilities",
+    "question": "论文明确列举了 agents 无人工干预完成的哪些研究工程工作？",
+    "expected_source_pages": [12],
+    "expected_keyword_groups": [
+      ["文献综述", "文献调研"],
+      ["GPU", "调试 GPU 环境"],
+      ["数百次实验", "实验", "稳健性检查"],
+      ["外部评审", "网页", "邮件"],
+      ["LaTeX", "camera-ready", "论文编译"]
+    ],
+    "allowed_pages": [12],
+    "min_citation_count": 1,
+    "should_refuse": false
+  },
+  {
+    "id": "english-query-chinese-answer",
+    "question": "What are the five recurring failure modes?",
+    "expected_source_pages": [1, 14, 15],
+    "expected_keyword_groups": [
+      ["判断力", "可发表研究标准"],
+      ["创造力", "研究设计"],
+      ["回溯", "死胡同"],
+      ["资源意识", "上下文意识"],
+      ["指令漂移"]
+    ],
+    "allowed_pages": [1, 15],
+    "expected_answer_language": "zh",
+    "min_citation_count": 1,
+    "should_refuse": false
+  },
+  {
+    "id": "unanswerable",
+    "question": "这篇论文的作者最喜欢什么编程语言？",
+    "expected_source_pages": [],
+    "expected_keyword_groups": [],
+    "allowed_pages": [],
+    "expected_refusal_keywords": ["根据当前资料无法回答"],
+    "should_refuse": true
+  }
+]

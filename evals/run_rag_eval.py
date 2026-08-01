@@ -1,0 +1,457 @@
+import argparse
+import asyncio
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+from datetime import datetime, timezone
+from time import perf_counter
+
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+REPORTS_DIR = PROJECT_ROOT / "evals" / "reports"
+
+
+sys.path.insert(0, str(PROJECT_ROOT))
+
+from app.database import SessionLocal
+from app.rag_pipeline import run_rag_pipeline
+
+
+CASES_PATH = PROJECT_ROOT / "evals" / "rag_cases.json"
+DEFAULT_REFUSAL_TEXT = "根据当前资料无法回答"
+
+def save_report(report: dict[str, Any]) -> Path:
+    REPORTS_DIR.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    timestamp = datetime.now(
+        timezone.utc
+    ).strftime("%Y%m%dT%H%M%SZ")
+
+    report_path = (
+        REPORTS_DIR
+        / f"rag_eval_{timestamp}.json"
+    )
+
+    with report_path.open(
+        "w",
+        encoding="utf-8",
+    ) as file:
+        json.dump(
+            report,
+            file,
+            ensure_ascii=False,
+            indent=2,
+        )
+
+    return report_path
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Run SciFlow RAG evaluation cases."
+    )
+
+    parser.add_argument(
+        "--document-id",
+        required=True,
+        help="Document ID used for the RAG evaluation.",
+    )
+
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=5,
+        help="Number of chunks retrieved by vector search.",
+    )
+
+    return parser.parse_args()
+
+
+def load_cases() -> list[dict[str, Any]]:
+    if not CASES_PATH.exists():
+        raise FileNotFoundError(
+            f"Evaluation cases file not found: {CASES_PATH}"
+        )
+
+    with CASES_PATH.open("r", encoding="utf-8") as file:
+        cases = json.load(file)
+
+    if not isinstance(cases, list):
+        raise ValueError("rag_cases.json must contain a JSON array")
+
+    return cases
+
+
+def contains_any(
+    text: str,
+    keywords: list[str],
+) -> bool:
+    """
+    判断文本中是否包含关键词列表中的任意一个。
+
+    casefold() 类似更强的 lower()，
+    用于忽略英文字母大小写差异。
+    """
+    normalized_text = text.casefold()
+
+    return any(
+        keyword.casefold() in normalized_text
+        for keyword in keywords
+    )
+
+
+def extract_cited_pages(answer: str) -> set[int]:
+    """
+    支持识别：
+
+    Page 12
+    [Page 12, Chunk 4]
+    第 12 页
+    """
+    pages: set[int] = set()
+
+    english_matches = re.findall(
+        r"\bPage\s+(\d+)\b",
+        answer,
+        flags=re.IGNORECASE,
+    )
+
+    chinese_matches = re.findall(
+        r"第\s*(\d+)\s*页",
+        answer,
+    )
+
+    for page in [
+        *english_matches,
+        *chinese_matches,
+    ]:
+        pages.add(int(page))
+
+    return pages
+
+
+def contains_chinese(text: str) -> bool:
+    return bool(
+        re.search(r"[\u4e00-\u9fff]", text)
+    )
+
+
+def evaluate_answer(
+    case: dict[str, Any],
+    answer: str,
+) -> tuple[bool, list[str]]:
+    """
+    返回：
+
+    (
+        是否通过,
+        失败原因列表,
+    )
+    """
+    failures: list[str] = []
+
+    should_refuse = case.get(
+        "should_refuse",
+        False,
+    )
+
+    refusal_keywords = case.get(
+        "expected_refusal_keywords",
+        [DEFAULT_REFUSAL_TEXT],
+    )
+
+    # 1. 检查是否应该拒答
+    if should_refuse:
+        if not contains_any(
+            answer,
+            refusal_keywords,
+        ):
+            failures.append(
+                "应该拒答，但没有出现预期拒答语"
+            )
+    else:
+        if DEFAULT_REFUSAL_TEXT in answer:
+            failures.append(
+                "该问题可以回答，但模型错误拒答"
+            )
+
+    # 2. 检查每个核心概念组
+    keyword_groups = case.get(
+        "expected_keyword_groups",
+        [],
+    )
+
+    for index, group in enumerate(
+        keyword_groups,
+        start=1,
+    ):
+        if not contains_any(answer, group):
+            failures.append(
+                f"关键词组 {index} 未命中：{group}"
+            )
+
+    # 3. 检查回答语言
+    expected_language = case.get(
+        "expected_answer_language"
+    )
+
+    if (
+        expected_language == "zh"
+        and not contains_chinese(answer)
+    ):
+        failures.append(
+            "预期中文回答，但回答中没有中文"
+        )
+
+    # 4. 检查引用页码
+    allowed_pages = set(
+        case.get("allowed_pages", [])
+    )
+
+    min_citation_count = case.get(
+        "min_citation_count",
+        0,
+    )
+
+    cited_pages = extract_cited_pages(answer)
+
+    if min_citation_count > 0:
+        if len(cited_pages) < min_citation_count:
+            failures.append(
+                "引用页码数量不足："
+                f"需要至少 {min_citation_count} 个，"
+                f"实际为 {len(cited_pages)} 个"
+            )
+
+    # 只要求至少引用一个允许页码，
+    # 不要求回答只能引用这些页。
+    if allowed_pages:
+        matched_pages = (
+            cited_pages & allowed_pages
+        )
+
+        if not matched_pages:
+            failures.append(
+                "没有引用预期页面："
+                f"{sorted(allowed_pages)}；"
+                f"实际引用：{sorted(cited_pages)}"
+            )
+
+    return len(failures) == 0, failures
+
+def evaluate_retrieval(
+    case: dict[str, Any],
+    retrieved_sources: list[dict[str, Any]],
+) -> dict[str, Any]:
+    expected_pages = set(
+        case.get("expected_source_pages", [])
+    )
+
+    # 拒答题没有正确证据，不参与检索指标计算
+    if not expected_pages:
+        return {
+            "evaluated": False,
+            "hit_at_k": None,
+            "first_relevant_rank": None,
+            "reciprocal_rank": None,
+        }
+
+    first_relevant_rank: int | None = None
+
+    for rank, source in enumerate(
+        retrieved_sources,
+        start=1,
+    ):
+        if source["page_number"] in expected_pages:
+            first_relevant_rank = rank
+            break
+
+    hit_at_k = first_relevant_rank is not None
+
+    reciprocal_rank = (
+        1 / first_relevant_rank
+        if first_relevant_rank is not None
+        else 0.0
+    )
+
+    return {
+        "evaluated": True,
+        "hit_at_k": hit_at_k,
+        "first_relevant_rank": first_relevant_rank,
+        "reciprocal_rank": reciprocal_rank,
+    }
+
+async def main() -> None:
+    args = parse_args()
+    cases = load_cases()
+
+    passed_count = 0
+    failed_count = 0
+
+    started_at = datetime.now(timezone.utc)
+    case_results: list[dict[str, Any]] = []
+
+    print(f"Document ID: {args.document_id}")
+    print(f"Case count: {len(cases)}")
+    print("=" * 80)
+
+    with SessionLocal() as db:
+        for index, case in enumerate(
+            cases,
+            start=1,
+        ):
+            case_id = case["id"]
+            question = case["question"]
+
+            case_started_at = perf_counter()
+            print(
+                f"\n[{index}/{len(cases)}] "
+                f"{case_id}"
+            )
+            print(f"Question: {question}")
+            print("-" * 80)
+
+            try:
+                result = await run_rag_pipeline(
+                    db=db,
+                    document_id=args.document_id,
+                    question=question,
+                    limit=args.limit,
+                )
+            except Exception as error:
+
+                case_results.append(
+                {
+                    "id": case_id,
+                    "question": question,
+                    "status": "FAIL",
+                    "failures": [
+                        (
+                            f"{type(error).__name__}: "
+                            f"{error}"
+                        )
+                    ],
+                    "duration_ms": round(
+                        (
+                            perf_counter()
+                            - case_started_at
+                        )
+                        * 1000,
+                        2,
+                    ),
+                    "retrieved_sources": result[
+                        "retrieved_sources"
+                    ],
+                    "context_sources": result[
+                        "context_sources"
+                    ],
+                }
+            )
+                failed_count += 1
+
+                print(
+                    f"[FAIL] {case_id}"
+                )
+                print(
+                    f"Pipeline error: "
+                    f"{type(error).__name__}: "
+                    f"{error}"
+                )
+                print("=" * 80)
+                continue
+
+            answer = result["answer"]
+
+            passed, failures = evaluate_answer(
+                case=case,
+                answer=answer,
+            )
+
+            if passed:
+                passed_count += 1
+                status = "PASS"
+            else:
+                failed_count += 1
+                status = "FAIL"
+
+            case_results.append(
+                {
+                    "id": case_id,
+                    "question": question,
+                    "answer": answer,
+                    "status": status,
+                    "failures": failures,
+                    "source_count": result["source_count"],
+                    "context_chunk_count": result["context_chunk_count"],
+
+                    "retrieved_sources": result["retrieved_sources"],
+                    "context_sources": result["context_sources"],
+
+                    "duration_ms": round(
+                        (perf_counter() - case_started_at) * 1000,
+                        2,
+                    ),
+                }
+            )
+            print(f"Answer:\n{answer}")
+
+            print(
+                f"\nSource count: "
+                f"{result['source_count']}, "
+                f"Context chunk count: "
+                f"{result['context_chunk_count']}"
+            )
+
+            print(f"\n[{status}] {case_id}")
+
+            for failure in failures:
+                print(f"  - {failure}")
+
+            print("=" * 80)
+
+    print("\nEvaluation summary")
+    print("-" * 80)
+    print(f"Passed: {passed_count}/{len(cases)}")
+    print(f"Failed: {failed_count}/{len(cases)}")
+    finished_at = datetime.now(timezone.utc)
+
+    report = {
+        "document_id": args.document_id,
+        "started_at": started_at.isoformat(),
+        "finished_at": finished_at.isoformat(),
+        "config": {
+            "retrieval_limit": args.limit,
+            "neighbor_window": 1,
+            "neighbor_seed_count": 2,
+        },
+        "summary": {
+            "total": len(cases),
+            "passed": passed_count,
+            "failed": failed_count,
+            "pass_rate": (
+                passed_count / len(cases)
+                if cases
+                else 0
+            ),
+        },
+        "cases": case_results,
+    }
+
+    report_path = save_report(report)
+
+    print(f"Report saved to: {report_path}")
+    # 方便以后接入 CI：
+    # 只要存在失败用例，进程退出码就是 1。
+    if failed_count > 0:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
