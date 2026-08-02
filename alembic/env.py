@@ -1,3 +1,9 @@
+"""Alembic 迁移运行环境。
+
+作用：加载 SciFlow 的数据库地址和 SQLAlchemy 元数据，支持在线执行迁移或离线生成 SQL。
+解决的问题：让文档、向量和 Agent 检索索引的数据库结构可以在不同环境中一致演进与复现。
+"""
+
 from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config

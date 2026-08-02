@@ -1,4 +1,7 @@
-"""create document chunks table
+"""创建 document_chunks 父级文本块表。
+
+作用：保存可检索的文本片段及其在文档中的页码和顺序。
+解决的问题：把长文档拆成适合召回的基本单元，同时保留位置以支持排序后的上下文重建。
 
 Revision ID: 2429bd8d7b06
 Revises: 306464f79cde

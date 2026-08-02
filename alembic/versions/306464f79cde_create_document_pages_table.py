@@ -1,4 +1,7 @@
-"""create document pages table
+"""创建 document_pages 逐页文本表。
+
+作用：按文档和页码保存 PDF 原文。
+解决的问题：保留论文的页面结构，使 RAG 回答能够引用页码并让 Agent 回查完整页面证据。
 
 Revision ID: 306464f79cde
 Revises: 710800cc596e

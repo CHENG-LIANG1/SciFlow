@@ -1,3 +1,9 @@
+"""SciFlow RAG 的离线评测入口。
+
+作用：批量运行问题集，检查答案关键词、拒答、语言和页码引用，并计算检索 Hit@K 与 MRR 后保存报告。
+解决的问题：把 Agent/RAG 的效果从主观体验变成可回归指标；Hit@K 衡量是否召回证据，MRR 同时衡量相关证据的排序位置。
+"""
+
 import argparse
 import asyncio
 import json
@@ -294,6 +300,9 @@ async def main() -> None:
 
     passed_count = 0
     failed_count = 0
+    retrieval_evaluated_count = 0
+    retrieval_hit_count = 0
+    reciprocal_rank_sum = 0.0
 
     started_at = datetime.now(timezone.utc)
     case_results: list[dict[str, Any]] = []
@@ -369,6 +378,21 @@ async def main() -> None:
 
             answer = result["answer"]
 
+            retrieval_metrics = evaluate_retrieval(
+                case=case,
+                retrieved_sources=result["retrieved_sources"],
+            )
+
+            if retrieval_metrics["evaluated"]:
+                retrieval_evaluated_count += 1
+
+                if retrieval_metrics["hit_at_k"]:
+                    retrieval_hit_count += 1
+
+                reciprocal_rank_sum += (
+                    retrieval_metrics["reciprocal_rank"]
+                )
+
             passed, failures = evaluate_answer(
                 case=case,
                 answer=answer,
@@ -393,7 +417,7 @@ async def main() -> None:
 
                     "retrieved_sources": result["retrieved_sources"],
                     "context_sources": result["context_sources"],
-
+                    "retrieval_metrics": retrieval_metrics,
                     "duration_ms": round(
                         (perf_counter() - case_started_at) * 1000,
                         2,
@@ -420,6 +444,36 @@ async def main() -> None:
     print("-" * 80)
     print(f"Passed: {passed_count}/{len(cases)}")
     print(f"Failed: {failed_count}/{len(cases)}")
+    if retrieval_metrics["evaluated"]:
+        print(
+            "\nRetrieval: "
+            f"Hit@{args.limit}="
+            f"{retrieval_metrics['hit_at_k']}, "
+            f"First relevant rank="
+            f"{retrieval_metrics['first_relevant_rank']}, "
+            f"RR="
+            f"{retrieval_metrics['reciprocal_rank']:.4f}"
+        )
+
+    hit_at_k_score = (
+        retrieval_hit_count
+        / retrieval_evaluated_count
+        if retrieval_evaluated_count
+        else 0.0
+    )
+
+    mrr_score = (
+        reciprocal_rank_sum
+        / retrieval_evaluated_count
+        if retrieval_evaluated_count
+        else 0.0
+    )
+
+    print(
+        f"Hit@{args.limit}: "
+        f"{hit_at_k_score:.4f}"
+    )
+    print(f"MRR: {mrr_score:.4f}")
     finished_at = datetime.now(timezone.utc)
 
     report = {
@@ -440,6 +494,9 @@ async def main() -> None:
                 if cases
                 else 0
             ),
+            "retrieval_evaluated": retrieval_evaluated_count,
+            f"hit_at_{args.limit}": hit_at_k_score,
+            "mrr": mrr_score,
         },
         "cases": case_results,
     }

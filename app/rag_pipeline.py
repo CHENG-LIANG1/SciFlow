@@ -1,3 +1,9 @@
+"""端到端 RAG 推理编排模块。
+
+作用：串联向量召回、头部命中邻居扩展、去重排序、上下文构建和 LLM 回答，并返回检索证据元数据。
+解决的问题：把 Agent 的“找资料—整理证据—生成答案”流程收敛到单一入口；保留全部直接命中保证召回，只扩展头部结果控制上下文噪声。
+"""
+
 from fastapi import Query, Depends
 from app.database import get_db
 from app.rag_service import build_rag_prompt

@@ -1,3 +1,9 @@
+"""基础语义召回与邻居扩展服务。
+
+作用：使用 pgvector 余弦距离检索最相关 Chunk，并按页码与块序号补充命中块的相邻内容。
+解决的问题：向量 Top-K 负责召回与初步排序（距离越小越相关）；邻居扩展补回被切块边界丢失的上下文，降低 Agent 断章取义的风险。
+"""
+
 from sqlalchemy import select, or_
 from sqlalchemy.orm import Session
 from app.embedding_service import generate_embedding

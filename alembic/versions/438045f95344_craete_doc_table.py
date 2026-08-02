@@ -1,4 +1,7 @@
-"""craete doc table
+"""创建 documents 文档主表。
+
+作用：保存文档标识、标题和处理状态。
+解决的问题：为知识摄取任务建立生命周期主记录，便于 API 或 Agent 跟踪资料是否可用。
 
 Revision ID: 438045f95344
 Revises: 

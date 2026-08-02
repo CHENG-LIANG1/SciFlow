@@ -1,3 +1,9 @@
+"""数据库连接与会话生命周期管理。
+
+作用：读取数据库配置，创建 SQLAlchemy 引擎，并向 FastAPI 请求提供独立会话。
+解决的问题：统一管理连接的创建与释放，为文档、向量和 Agent 长期记忆提供可靠持久化基础。
+"""
+
 import os
 from pathlib import Path
 

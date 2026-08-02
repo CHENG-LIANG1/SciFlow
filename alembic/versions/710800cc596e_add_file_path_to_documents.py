@@ -1,4 +1,7 @@
-"""add file path to documents
+"""为 documents 表增加原始文件路径。
+
+作用：记录上传 PDF 在本地存储中的位置。
+解决的问题：让解析结果能够追溯到原始资料，便于 Agent 调试、重新索引和证据审计。
 
 Revision ID: 710800cc596e
 Revises: 438045f95344

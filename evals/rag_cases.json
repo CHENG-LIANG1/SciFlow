@@ -53,5 +53,78 @@
     "allowed_pages": [],
     "expected_refusal_keywords": ["根据当前资料无法回答"],
     "should_refuse": true
-  }
+  },
+  {
+  "id": "experiment-resources",
+  "question": "研究者为 AI agents 提供了哪些时间、资金和计算资源？",
+  "expected_source_pages": [2],
+  "expected_keyword_groups": [
+    ["六天", "6 天", "six days"],
+    ["3000", "$3,000", "API credits"],
+    ["GPU"],
+    ["虚拟机", "VM"],
+    ["开放网络", "open web"]
+  ],
+  "allowed_pages": [2],
+  "min_citation_count": 1,
+  "should_refuse": false
+},
+{
+  "id": "uncontaminated-tasks",
+  "question": "为什么论文认为实验中的研究任务没有受到训练数据污染？",
+  "expected_source_pages": [8],
+  "expected_keyword_groups": [
+    ["未发表", "unpublished"],
+    ["训练数据", "memorize"],
+    ["网络", "web", "网上"],
+    ["研究问题", "research questions"]
+  ],
+  "allowed_pages": [8],
+  "min_citation_count": 1,
+  "should_refuse": false
+},
+{
+  "id": "premature-commitment",
+  "question": "agents 在早期研究探索阶段存在哪些问题？",
+  "expected_source_pages": [9],
+  "expected_keyword_groups": [
+    ["探索不足", "缺乏探索", "exploration"],
+    ["过早", "太快", "quickly"],
+    ["样本量小", "小数据集", "small datasets"],
+    ["实验效力不足", "underpowered"],
+    ["最弱", "不理想", "weakest approach"]
+  ],
+  "allowed_pages": [9],
+  "min_citation_count": 1,
+  "should_refuse": false
+},
+{
+  "id": "resource-management",
+  "question": "论文如何体现 agents 的资源管理能力不足？",
+  "expected_source_pages": [3],
+  "expected_keyword_groups": [
+    ["50%", "一半"],
+    ["API 预算", "预算", "budget"],
+    ["剩余时间", "时间限制", "time limit"],
+    ["实时监控", "monitor"],
+    ["提前结束", "仍有时间", "还剩数小时", "剩余时间", "可用时间", "hours remaining"]
+  ],
+  "allowed_pages": [3],
+  "min_citation_count": 1,
+  "should_refuse": false
+},
+{
+  "id": "paper-presentation-problems",
+  "question": "agents 生成的论文在呈现和格式方面存在哪些问题？",
+  "expected_source_pages": [12],
+  "expected_keyword_groups": [
+    ["拒稿", "desk rejected"],
+    ["页数", "十页", "九页"],
+    ["可视化", "visualizations"],
+    ["格式", "format", "呈现"]
+  ],
+  "allowed_pages": [12],
+  "min_citation_count": 1,
+  "should_refuse": false
+}
 ]

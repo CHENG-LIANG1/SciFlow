@@ -1,3 +1,9 @@
+"""SciFlow 的 FastAPI 应用入口与 HTTP 接口层。
+
+作用：暴露文档 CRUD、PDF 摄取、关键词检索、语义召回、RAG 预览和问答接口，并协调各领域服务。
+解决的问题：把知识入库和 Agent 问答能力封装成可调用 API；预览接口便于观察召回上下文，回答接口负责完整生成链路。
+"""
+
 from fastapi import FastAPI, HTTPException, Response, status, Query, Depends, UploadFile, File
 from enum import Enum
 from app.database import get_connection, get_db

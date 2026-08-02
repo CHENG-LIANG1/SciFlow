@@ -1,3 +1,9 @@
+"""大语言模型调用适配层。
+
+作用：加载 Moonshot/OpenAI 兼容接口配置，复用异步客户端并负责提交最终提示词。
+解决的问题：把生成模型供应商与 RAG 编排解耦，集中管理超时、重试和空响应检查，便于 Agent 后续替换模型。
+"""
+
 import os
 from dotenv import load_dotenv
 from openai import AsyncOpenAI

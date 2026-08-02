@@ -1,4 +1,7 @@
-"""add embedding to document chunks
+"""启用 pgvector 并为父 Chunk 增加向量字段。
+
+作用：保存每个文本块的 384 维语义向量。
+解决的问题：支持按余弦距离进行语义召回和相关性排序，让 Agent 不依赖关键词完全匹配也能找到证据。
 
 Revision ID: dda535325ca5
 Revises: 2429bd8d7b06
