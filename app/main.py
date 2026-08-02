@@ -185,6 +185,7 @@ async def upload_document(
         / "storage"
         / "uploads"
     )
+    upload_dir.mkdir(parents=True, exist_ok=True)
 
     document_id = str(uuid4())
     stored_filename = f"{document_id}.pdf"

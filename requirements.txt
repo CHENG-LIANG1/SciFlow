@@ -1,3 +1,11 @@
-fastapi[standard]
-pytest
-httpx
+alembic>=1.14,<2
+fastapi[standard]>=0.115,<1
+httpx>=0.27,<1
+openai>=2,<3
+pgvector>=0.3,<1
+psycopg[binary]>=3.2,<4
+PyMuPDF>=1.24,<2
+python-dotenv>=1,<2
+pytest>=8,<10
+sentence-transformers>=3,<6
+SQLAlchemy>=2,<3
