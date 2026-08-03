@@ -4,7 +4,9 @@
 解决的问题：同时保存可引用的原文结构与不同粒度的检索单元，为召回、排序、溯源和 Agent 记忆提供统一数据模型。
 """
 
-from sqlalchemy import ForeignKey, Integer, String, Text, UniqueConstraint
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
 from pgvector.sqlalchemy import VECTOR
@@ -33,6 +35,62 @@ class Document(Base):
         nullable=True,
     )
 
+    content_hash: Mapped[str | None] = mapped_column(
+        String(64),
+        nullable=True,
+        index=True,
+    )
+
+    summary: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    first_page_preview: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+    pinned: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+    )
+
+    processing_progress: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+    )
+
+    processing_message: Mapped[str | None] = mapped_column(
+        String(200),
+        nullable=True,
+    )
+
+    processing_error: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    page_count: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+    )
+
+    chunk_count: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+    )
+
 
 class DocumentPage(Base):
     __tablename__ = "document_pages"
@@ -44,7 +102,7 @@ class DocumentPage(Base):
 
     document_id: Mapped[str] = mapped_column(
         String(36),
-        ForeignKey("documents.id"),
+        ForeignKey("documents.id", ondelete="CASCADE"),
         nullable=False,
     )
 
@@ -68,7 +126,7 @@ class DocumentChunk(Base):
 
     document_id: Mapped[str] = mapped_column(
         String(36),
-        ForeignKey("documents.id"),
+        ForeignKey("documents.id", ondelete="CASCADE"),
         nullable=False,
     )
 

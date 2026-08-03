@@ -1,165 +1,171 @@
-# SciFlow API
+# SciFlow
 
 [中文](README.zh-CN.md) | [English](README.md)
 
-SciFlow API 是一个基于 FastAPI 的 PDF 文档问答服务。它可以上传 PDF、提取并切分文本、将多语言向量存入 PostgreSQL/pgvector，并通过 Moonshot/Kimi 兼容接口生成有文档依据的回答。
+SciFlow 是一个面向科研阅读的全栈文档工作台。前端使用 React、TypeScript 和 Vite，后端使用 FastAPI、PostgreSQL 与 pgvector，支持文档上传、异步解析、多文档检索问答、PDF 引用预览、会话与收藏管理。
 
-## 主要功能
+## 项目结构
 
-- 使用 PyMuPDF 上传和解析 PDF
-- 按页面和文本块存储文档
-- 使用 `paraphrase-multilingual-MiniLM-L12-v2` 进行多语言语义检索
-- Parent–Child 检索：用小块精确匹配，用父块构建完整上下文
-- 多查询改写、倒数排名融合（RRF）和 LLM 重排序
-- 相邻文本块扩展和 RAG Prompt 预览
-- 通过 Moonshot API 生成有依据的回答
-- Alembic 数据库迁移和可重复运行的 RAG 评测脚本
+```text
+SciFlow/
+├── src/                      # 前端
+│   ├── components/           # 通用 UI、科研展示和品牌组件
+│   ├── config/               # 模型、科研技能、提示词配置
+│   ├── lib/                  # 本地存储、校验和纯工具函数
+│   ├── styles/               # 基础、工作区、弹窗、主题和响应式样式
+│   ├── types/                # TypeScript 领域类型
+│   ├── App.tsx               # 页面状态编排与主视图
+│   └── main.tsx              # 前端入口
+├── app/                      # 后端
+│   ├── routers/              # system、documents、retrieval、rag、research 路由
+│   ├── schemas/              # Pydantic 请求/响应模型
+│   ├── main.py               # FastAPI 应用入口，仅挂载路由
+│   ├── *_service.py          # 领域服务
+│   └── rag_pipeline.py       # RAG 流水线编排
+├── alembic/                  # 数据库迁移
+├── tests/                    # 后端测试
+├── evals/                    # RAG 评测
+├── package.json              # 前端依赖和命令
+├── requirements.txt          # 后端依赖
+└── compose.yaml              # 本地 PostgreSQL/pgvector
+```
 
 ## 环境要求
 
-- Python 3.11–3.13
-- Docker 和 Docker Compose
-- Moonshot API Key
+- Node.js `20.19+` 或 `22.12+`
+- Python `3.11–3.13`
+- Docker 与 Docker Compose
+- 首次处理文档时可访问 Hugging Face（会下载向量模型）
 
-首次上传文档时会从 Hugging Face 下载约 500 MB 的向量模型及依赖，因此首次请求需要网络连接且耗时更长。
-
-## 快速开始
-
-在仓库根目录执行：
+检查版本：
 
 ```bash
-git clone https://github.com/CHENG-LIANG1/SciFlow.git
-cd SciFlow
+node -v
+npm -v
+python3 --version
+docker --version
+```
 
+## 本地启动完整应用
+
+所有命令都在仓库根目录执行。
+
+### 1. 安装后端
+
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-
 cp .env.example .env
 ```
 
-打开 `.env`，将 `replace-with-your-api-key` 替换为有效的 Moonshot API Key。默认数据库配置与 `compose.yaml` 一致。
+默认数据库配置已经与 `compose.yaml` 对齐。网页正常使用时，模型 API Key 在左下角“设置”中配置；Key 保存在浏览器本地，并随问答请求发送给后端。`.env` 中的 Moonshot 配置主要供旧接口、命令行脚本和评测使用，切勿提交真实 Key。
+
+### 2. 启动数据库并迁移
 
 ```bash
 docker compose up -d --wait db
+source .venv/bin/activate
 alembic upgrade head
-uvicorn app.main:app --reload
 ```
 
-服务地址：
+### 3. 启动后端（终端一）
+
+```bash
+source .venv/bin/activate
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+后端地址：
 
 - API：<http://127.0.0.1:8000>
-- Swagger 文档：<http://127.0.0.1:8000/docs>
-- OpenAPI Schema：<http://127.0.0.1:8000/openapi.json>
+- Swagger：<http://127.0.0.1:8000/docs>
+- 数据库检查：<http://127.0.0.1:8000/db-test>
 
-验证数据库连接：
-
-```bash
-curl http://127.0.0.1:8000/db-test
-```
-
-预期返回：
-
-```json
-{"result": 1}
-```
-
-## 使用 RAG
-
-上传 PDF：
+### 4. 启动前端（终端二）
 
 ```bash
-curl -X POST http://127.0.0.1:8000/documents/upload \
-  -H 'accept: application/json' \
-  -F 'file=@/absolute/path/to/document.pdf'
+npm install
+npm run dev
 ```
 
-复制返回的 `document.id`，然后执行语义检索或提问：
+打开 <http://127.0.0.1:5173>。Vite 会自动把浏览器发往 `/api/*` 的请求代理到 `http://127.0.0.1:8000`。
+
+### 5. 配置模型并开始使用
+
+1. 打开页面左下角“设置”。
+2. 新建或选择模型供应商配置。
+3. 填写 API Key、Base URL、Model Name 和协议。
+4. 上传 PDF、图片、TXT、Markdown、CSV 或 JSON。
+5. 等待文档状态变为“可提问”，加入当前会话后提问。
+
+支持多个模型配置，所有供应商都可以覆盖 Base URL 和 Model Name。
+
+## 常用开发命令
+
+前端：
 
 ```bash
-DOCUMENT_ID='paste-document-id-here'
-
-curl --get "http://127.0.0.1:8000/documents/${DOCUMENT_ID}/semantic-search" \
-  --data-urlencode 'question=What is the main conclusion?' \
-  --data-urlencode 'limit=5'
-
-curl --get "http://127.0.0.1:8000/documents/${DOCUMENT_ID}/rag-answer" \
-  --data-urlencode 'question=What is the main conclusion?' \
-  --data-urlencode 'limit=5'
+npm run dev
+npm run lint
+npm run build
+npm run preview
 ```
 
-如果只想查看检索上下文和生成的 Prompt，可以使用 `/rag-preview` 代替 `/rag-answer`。
+后端：
+
+```bash
+source .venv/bin/activate
+PYTHONPATH=. pytest -q
+python -m compileall -q app
+alembic current
+alembic upgrade head
+```
 
 ## 主要接口
 
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |
-| `GET` | `/db-test` | 检查 PostgreSQL 连接 |
-| `POST` | `/documents/upload` | 上传、解析、切分 PDF 并生成向量 |
-| `GET` | `/documents` | 分页或按状态列出文档 |
-| `GET/PATCH/DELETE` | `/documents/{document_id}` | 读取、更新或删除文档 |
-| `GET` | `/documents/{document_id}/pages` | 列出已提取的页面 |
-| `GET` | `/documents/{document_id}/chunks` | 列出文档文本块 |
-| `GET` | `/documents/{document_id}/search` | 文档内关键词检索 |
-| `GET` | `/documents/{document_id}/semantic-search` | 向量相似度检索 |
-| `GET` | `/documents/{document_id}/rag-preview` | 预览 RAG 上下文和 Prompt |
-| `GET` | `/documents/{document_id}/rag-answer` | 生成有文档依据的回答 |
+| `GET` | `/db-test` | 数据库连接检查 |
+| `GET/POST` | `/documents` | 列出或创建文档 |
+| `POST` | `/documents/upload` | 上传并异步处理文档 |
+| `GET/PATCH/DELETE` | `/documents/{id}` | 文档详情、更新和删除 |
+| `GET` | `/documents/{id}/file` | PDF 原文件预览 |
+| `GET` | `/documents/{id}/pages` | 文档页面 |
+| `GET` | `/documents/{id}/chunks` | 文档文本块 |
+| `POST` | `/documents/ask-multiple/stream` | 多文档流式问答 |
+| `POST` | `/research/papers/search` | 论文检索 |
 
-Swagger 页面包含各接口最准确的请求和响应 Schema。
+以 Swagger 中的 Schema 为准。
 
-## 配置
+## 部署说明
 
-| 变量 | 必需 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `DATABASE_URL` | 否 | `postgresql+psycopg://localhost/sciflow` | SQLAlchemy/psycopg PostgreSQL URL |
-| `MOONSHOT_API_KEY` | 是 | — | 生成 RAG 回答所用的 API Key |
-| `MOONSHOT_BASE_URL` | 否 | `https://api.moonshot.cn/v1` | OpenAI 兼容 API 地址 |
-| `MOONSHOT_MODEL` | 否 | `kimi-k3` | 对话模型名称 |
+- 前端可以部署到 Vercel，构建命令为 `npm run build`，输出目录为 `dist`。
+- 后端需要支持长连接、后台任务和持久化文件，建议部署到 Railway、Render、Fly.io 或自有服务器。
+- 生产环境应把 Vite 的 `/api` 代理替换为后端公网地址，并配置 HTTPS、CORS、持久化数据库和对象存储。
+- 不要把模型 API Key 写入前端环境变量或提交到 Git。
 
-`.env` 已被 Git 忽略，请勿提交真实凭据。
+## 停止与重置
 
-## 运行评测
-
-评测脚本使用已上传的文档和 `evals/rag_cases.json` 中的用例：
-
-```bash
-python evals/run_rag_eval.py --document-id "$DOCUMENT_ID" --limit 5
-```
-
-运行包含查询改写、Child Chunk 检索、RRF 和重排序的 advanced 流水线：
-
-```bash
-python evals/run_rag_eval.py \
-  --document-id "$DOCUMENT_ID" \
-  --pipeline advanced \
-  --limit 5
-```
-
-`expected_facts` 中的每个事实可以配置多个 `aliases`，同一事实内部按 OR 匹配；`fact_match_mode` 控制不同事实之间是全部命中还是任意命中。报告会在 `fact_evaluation` 中保存逐事实匹配详情。
-
-评测报告保存在 `evals/reports/`，该目录已被 Git 忽略。
-
-## 停止或重置数据库
-
-停止服务并保留数据：
+停止数据库并保留数据：
 
 ```bash
 docker compose down
 ```
 
-删除本地数据卷并重新开始：
+永久删除本地数据库卷：
 
 ```bash
 docker compose down -v
 ```
 
-第二条命令会永久删除本地 SciFlow 数据库数据。
+第二条命令不可恢复。
 
 ## 常见问题
 
-- **5432 端口已被占用：** 停止其他 PostgreSQL 进程，或修改 `compose.yaml` 中 `5432:5432` 的主机端口并同步更新 `DATABASE_URL`。
-- **启动时出现 `MOONSHOT_API_KEY` 错误：** 确认仓库根目录存在 `.env`，且其中包含有效密钥。
-- **向量模型下载失败：** 确认可以访问 Hugging Face，然后重试。
-- **数据库 Schema 错误：** 等待 `docker compose up -d --wait db` 完成，然后重新执行 `alembic upgrade head`。
-- **Git 中看不到上传文件或评测报告：** 这是正常现象；`storage/uploads/` 和 `evals/reports/` 是运行时数据，已被忽略。
+- 页面打开但接口失败：确认 `8000` 后端和 `5173` 前端都在运行。
+- `127.0.0.1:8000` 只有 JSON：这是后端 API，网页入口是 `127.0.0.1:5173`。
+- 文档长时间处理中：查看后端终端日志，并确认数据库和 Hugging Face 网络可用。
+- 无法发送问题：先配置模型，再确认至少一篇文档已处理完成并加入会话。
+- `5432` 被占用：修改 `compose.yaml` 主机端口，并同步修改 `.env` 的 `DATABASE_URL`。

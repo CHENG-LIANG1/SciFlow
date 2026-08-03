@@ -1,170 +1,119 @@
-# SciFlow API
+# SciFlow
 
 [English](README.md) | [中文](README.zh-CN.md)
 
-SciFlow API is a FastAPI service for uploading PDF documents, extracting and chunking their text, storing multilingual embeddings in PostgreSQL with pgvector, and answering document-grounded questions through a Moonshot/Kimi-compatible API.
+SciFlow is a full-stack research document workspace. The React/TypeScript frontend provides document, conversation, PDF preview, citation, and favorite workflows. The FastAPI backend handles ingestion, PostgreSQL/pgvector retrieval, multi-document RAG, and paper search.
 
-## What it includes
+## Repository layout
 
-- PDF upload and text extraction with PyMuPDF
-- Page- and chunk-level document storage
-- Multilingual semantic search with `paraphrase-multilingual-MiniLM-L12-v2`
-- Parent-child retrieval for precise matching with context-rich generation
-- Multi-query rewriting, Reciprocal Rank Fusion (RRF), and LLM reranking
-- Neighbor expansion and RAG prompt preview
-- Grounded answers generated through the Moonshot API
-- Alembic database migrations and a repeatable RAG evaluation script
+```text
+SciFlow/
+├── src/                    # Frontend
+│   ├── components/         # UI and research presentation components
+│   ├── config/             # Models, prompts, personas, and skills
+│   ├── lib/                # Storage, validation, and pure helpers
+│   ├── styles/             # Base, workspace, overlay, theme, responsive CSS
+│   ├── types/              # TypeScript domain types
+│   ├── App.tsx             # Application orchestration
+│   └── main.tsx            # Browser entrypoint
+├── app/                    # Backend
+│   ├── routers/            # System, document, retrieval, RAG, and research routes
+│   ├── schemas/            # Pydantic schemas
+│   ├── main.py             # FastAPI composition root
+│   └── *_service.py        # Domain services
+├── alembic/                # Database migrations
+├── tests/                  # Backend tests
+├── evals/                  # RAG evaluations
+├── package.json            # Frontend dependencies
+├── requirements.txt        # Backend dependencies
+└── compose.yaml            # Local PostgreSQL/pgvector
+```
 
-## Prerequisites
+## Requirements
 
-- Python 3.11–3.13
+- Node.js `20.19+` or `22.12+`
+- Python `3.11–3.13`
 - Docker with Docker Compose
-- A Moonshot API key
+- Internet access for the first Hugging Face embedding model download
 
-The first document upload downloads the embedding model from Hugging Face (roughly 500 MB including supporting model files), so the first request takes longer and needs internet access.
+## Run the complete app locally
 
-## Quick start
+Run commands from the repository root.
 
-Run every command below from the repository root.
+### Backend setup
 
 ```bash
-git clone https://github.com/CHENG-LIANG1/SciFlow.git
-cd SciFlow
-
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-
 cp .env.example .env
-```
 
-Open `.env` and replace `replace-with-your-api-key` with a valid Moonshot API key. The default database credentials match `compose.yaml`.
-
-Start PostgreSQL with pgvector, apply the schema, and launch the API:
-
-```bash
 docker compose up -d --wait db
 alembic upgrade head
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-The service is now available at:
+Backend URLs:
 
 - API: <http://127.0.0.1:8000>
-- Interactive Swagger docs: <http://127.0.0.1:8000/docs>
-- OpenAPI schema: <http://127.0.0.1:8000/openapi.json>
+- Swagger: <http://127.0.0.1:8000/docs>
+- Database check: <http://127.0.0.1:8000/db-test>
 
-Verify the database connection in another terminal:
+### Frontend setup
 
-```bash
-curl http://127.0.0.1:8000/db-test
-```
-
-Expected response:
-
-```json
-{"result": 1}
-```
-
-## Try the RAG flow
-
-Upload a PDF:
+Open a second terminal:
 
 ```bash
-curl -X POST http://127.0.0.1:8000/documents/upload \
-  -H 'accept: application/json' \
-  -F 'file=@/absolute/path/to/document.pdf'
+npm install
+npm run dev
 ```
 
-Copy the returned `document.id`, then search or ask a question:
+Open <http://127.0.0.1:5173>. Vite proxies `/api/*` to `http://127.0.0.1:8000` during local development.
+
+### Configure a model
+
+Open Settings in the lower-left corner and configure an API key, protocol, Base URL, and Model Name. The normal web flow stores model credentials in browser storage and sends the key to the backend per request. `.env` model settings are primarily for legacy endpoints, CLI tools, and evaluations; never commit real credentials.
+
+## Development commands
 
 ```bash
-DOCUMENT_ID='paste-document-id-here'
+# Frontend
+npm run dev
+npm run lint
+npm run build
 
-curl --get "http://127.0.0.1:8000/documents/${DOCUMENT_ID}/semantic-search" \
-  --data-urlencode 'question=What is the main conclusion?' \
-  --data-urlencode 'limit=5'
-
-curl --get "http://127.0.0.1:8000/documents/${DOCUMENT_ID}/rag-answer" \
-  --data-urlencode 'question=What is the main conclusion?' \
-  --data-urlencode 'limit=5'
+# Backend
+source .venv/bin/activate
+PYTHONPATH=. pytest -q
+python -m compileall -q app
+alembic upgrade head
 ```
-
-Use `/rag-preview` instead of `/rag-answer` to inspect the retrieved context and generated prompt without calling the LLM.
 
 ## Main endpoints
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/db-test` | Check the PostgreSQL connection |
-| `POST` | `/documents/upload` | Upload, parse, chunk, and embed a PDF |
-| `GET` | `/documents` | List documents with pagination/status filtering |
-| `GET/PATCH/DELETE` | `/documents/{document_id}` | Read, update, or delete a document |
-| `GET` | `/documents/{document_id}/pages` | List extracted pages |
-| `GET` | `/documents/{document_id}/chunks` | List document chunks |
-| `GET` | `/documents/{document_id}/search` | Keyword search within a document |
-| `GET` | `/documents/{document_id}/semantic-search` | Vector similarity search |
-| `GET` | `/documents/{document_id}/rag-preview` | Inspect RAG context and prompt |
-| `GET` | `/documents/{document_id}/rag-answer` | Generate a grounded answer |
+| `GET` | `/db-test` | Check PostgreSQL |
+| `GET/POST` | `/documents` | List or create documents |
+| `POST` | `/documents/upload` | Upload and process a document |
+| `GET/PATCH/DELETE` | `/documents/{id}` | Read, update, or delete a document |
+| `GET` | `/documents/{id}/file` | Preview the source PDF |
+| `POST` | `/documents/ask-multiple/stream` | Stream a multi-document answer |
+| `POST` | `/research/papers/search` | Search papers |
 
-The Swagger page contains the authoritative request and response schemas for every endpoint.
+Use Swagger for authoritative request and response schemas.
 
-## Configuration
+## Deployment
 
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `DATABASE_URL` | No | `postgresql+psycopg://localhost/sciflow` | SQLAlchemy/psycopg PostgreSQL URL |
-| `MOONSHOT_API_KEY` | Yes | — | API key used for RAG answers |
-| `MOONSHOT_BASE_URL` | No | `https://api.moonshot.cn/v1` | OpenAI-compatible API base URL |
-| `MOONSHOT_MODEL` | No | `kimi-k3` | Chat model name |
-
-`.env` is intentionally ignored by Git. Never commit real credentials.
-
-## Run evaluations
-
-The evaluation runner uses an already uploaded document and the cases in `evals/rag_cases.json`:
-
-```bash
-python evals/run_rag_eval.py --document-id "$DOCUMENT_ID" --limit 5
-```
-
-Run the advanced retrieval pipeline with query rewriting, child-chunk retrieval,
-RRF, and reranking:
-
-```bash
-python evals/run_rag_eval.py \
-  --document-id "$DOCUMENT_ID" \
-  --pipeline advanced \
-  --limit 5
-```
-
-Evaluation facts may define multiple `aliases`. Aliases within one fact use OR
-matching, while `fact_match_mode` controls whether all or any facts must match.
-The generated report includes per-fact matching details under `fact_evaluation`.
-
-Reports are written to `evals/reports/`, which is ignored by Git.
-
-## Stop or reset the database
-
-Stop services while keeping the database:
-
-```bash
-docker compose down
-```
-
-Delete the local database volume and start fresh:
-
-```bash
-docker compose down -v
-```
-
-The second command permanently removes local SciFlow database data.
+- Deploy the frontend to Vercel with `npm run build` and output directory `dist`.
+- Deploy the FastAPI backend to a service that supports long-running requests, background work, and persistent storage, such as Railway, Render, Fly.io, or your own server.
+- In production, point frontend API requests at the public HTTPS backend and configure CORS, PostgreSQL, and durable object/file storage.
 
 ## Troubleshooting
 
-- **Port 5432 is already in use:** stop the other PostgreSQL process or change the host side of `5432:5432` in `compose.yaml` and update `DATABASE_URL` accordingly.
-- **`MOONSHOT_API_KEY` error at startup:** confirm `.env` exists at the repository root and contains a real key.
-- **Embedding model download fails:** verify internet access to Hugging Face, then retry the request.
-- **Database schema errors:** wait for `docker compose up -d --wait db` to finish, then rerun `alembic upgrade head`.
-- **Uploaded files or reports are missing from Git:** this is expected; `storage/uploads/` and `evals/reports/` contain runtime-generated data and are ignored.
+- `127.0.0.1:8000` returns JSON instead of the app: that is the API; open `127.0.0.1:5173` for the frontend.
+- Requests fail in the browser: ensure both the backend on `8000` and frontend on `5173` are running.
+- Documents remain processing: inspect backend logs and verify database and Hugging Face access.
+- Sending is unavailable: configure a model and add at least one completed document to the conversation.
+- Port `5432` is occupied: change the host port in `compose.yaml` and update `DATABASE_URL`.

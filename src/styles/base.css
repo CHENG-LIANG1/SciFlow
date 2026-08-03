@@ -1,0 +1,57 @@
+@import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap');
+
+:root {
+  font-family: 'Source Sans 3', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: #292623;
+  background: #eeebe4;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --ink: #2d2926;
+  --muted: #746c65;
+  --line: #d9d2c9;
+  --paper: #f7f4ee;
+  --accent: #b95738;
+  --accent-dark: #934329;
+  --sidebar: #242321;
+  --surface: #fffdfa;
+  --surface-muted: #eee9e2;
+  --border: #d8d0c6;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --shadow-sm: 0 1px 2px rgba(45, 35, 28, .05), 0 5px 16px rgba(45, 35, 28, .045);
+  --shadow-lg: 0 24px 72px rgba(45, 35, 28, .22);
+  --dialog-overlay: rgba(43, 36, 31, .48);
+  --dialog-surface: #fffdf9;
+  --dialog-header: #f1ede7;
+  --dialog-radius: 16px;
+  --dialog-control-radius: 10px;
+  --dialog-shadow: 0 28px 84px rgba(45, 35, 28, .24), 0 2px 8px rgba(45, 35, 28, .07);
+}
+* { box-sizing: border-box; }
+::selection { color: #352a25; background: #edc9b8; }
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button, input, textarea { font: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgba(189, 93, 59, .22);
+  outline-offset: 2px;
+}
+
+svg {
+  width: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}

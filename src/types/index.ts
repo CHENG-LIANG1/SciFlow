@@ -1,0 +1,116 @@
+export type DocumentStatus = 'pending' | 'processing' | 'completed' | 'failed' | string
+export type FilterMode = 'all' | 'completed' | 'processing' | 'failed'
+export type GroupDeleteMode = 'dissolve' | 'documents'
+
+export type ResearchDocument = {
+  id: string
+  title: string
+  status: DocumentStatus
+  file_path?: string | null
+  content_hash?: string | null
+  summary?: string | null
+  first_page_preview?: string | null
+  created_at?: string | null
+  pinned: boolean
+  processing_progress: number
+  processing_message?: string | null
+  processing_error?: string | null
+  page_count: number
+  chunk_count: number
+}
+
+export type Source = {
+  page_number: number
+  chunk_index: number
+  child_index?: number | null
+  document_id?: string | null
+  document_title?: string | null
+}
+
+export type Answer = { question: string; answer: string; sources: Source[] }
+
+export type ConversationMessage = {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  sources?: Source[]
+  reasoningSteps?: ReasoningStep[]
+  reasoningDurationMs?: number
+  createdAt: number
+}
+
+export type Conversation = {
+  id: string
+  title: string
+  documentIds: string[]
+  messages: ConversationMessage[]
+  createdAt: number
+  updatedAt: number
+  unread?: boolean
+  pinned?: boolean
+  modelProfileId?: string
+}
+
+export type FavoriteAnswer = {
+  id: string
+  question: string
+  content: string
+  sources: Source[]
+  conversationTitle: string
+  createdAt: number
+}
+
+export type DocumentOrganizer = { groups: string[]; groupById: Record<string, string>; order: string[] }
+export type Notice = { tone: 'error' | 'success'; message: string }
+export type DuplicateUpload = { file: File; existingTitle: string; suggestedTitle: string; addToConversation: boolean }
+export type AnswerProgress = { stage: string; progress: number; message: string }
+export type SelectedQuote = { text: string; left: number; top: number }
+export type ReasoningStep = { stage: string; label: string; detail: string; progress: number }
+
+export type PreviewTooltip = {
+  document: ResearchDocument
+  anchorElement: HTMLElement
+  left: number
+  top: number
+  placement: 'above' | 'below'
+  anchor: 'left' | 'right'
+  kind: 'summary' | 'first-page'
+}
+
+export type ResearchPersona = { id: string; name: string; description: string; prompt: string }
+export type ProviderProtocol = 'openai' | 'anthropic'
+export type SettingsPanel = 'model' | 'persona' | 'profile'
+
+export type ModelProvider = {
+  id: string
+  name: string
+  description: string
+  protocol: ProviderProtocol
+  baseUrl: string
+  modelName: string
+  keyPlaceholder: string
+}
+
+export type ModelProfile = {
+  id: string
+  name: string
+  providerId: string
+  protocol: ProviderProtocol
+  baseUrl: string
+  modelName: string
+  apiKey: string
+}
+
+export type ResearchSkill = {
+  id: string
+  name: string
+  description: string
+  command: string
+  instruction?: string
+  mode?: 'paper-search'
+}
+
+export type StreamEvent =
+  | ({ type: 'progress' } & AnswerProgress)
+  | { type: 'result'; data: Answer }
+  | { type: 'error'; message: string }
