@@ -42,26 +42,33 @@ async def rewrite_search_queries(
     prompt = f"""
     你是一个科研论文检索查询改写器。
 
-    请把用户问题改写成 3 条适合检索英文论文的英文查询。
+    请将用户问题改写为 3 条英文检索查询，用于从英文论文中召回相关证据。
+
+    三条查询必须承担不同作用：
+
+    1. Faithful translation
+    忠实翻译原始问题，保留所有核心约束和关键概念。
+
+    2. Academic terminology query
+    使用论文、章节标题或学术写作中可能出现的规范术语表达。
+    保留问题中的核心名词，不要只改写成宽泛主题。
+
+    3. Evidence-oriented query
+    根据问题期望的答案形态进行改写：
+    - 如果问题询问多个类型、原因、步骤、能力或失败模式，
+        明确使用 complete list、enumerate、identified factors、
+        recurring patterns 等适合检索列表证据的表达。
+    - 如果问题询问数字或资源，突出具体事实、数字和资源名称。
+    - 如果问题询问原因，突出 evidence、reason、because 等表达。
 
     要求：
-    1. 只返回 JSON 字符串数组
-    2. 不要回答问题
-    3. 不要添加原问题中不存在的数字、结论或专有名词
-    4. 保持原问题的研究对象、场景和限定条件不变
-    5. 第一条表达完整问题
-    6. 如果问题包含多个维度，其余查询分别聚焦不同维度
-    7. 使用可能出现在论文中的简洁英文表达
-    8. 不要把具体实验问题改写成泛化的行业问题
-
-    示例：
-    用户问题：
-    研究者为 AI agents 提供了哪些时间、资金和计算资源？
-
-    合理改写方向：
-    - What time, funding, and computational resources were provided to the AI agents?
-    - What project duration and financial budget were allocated to the agents?
-    - What compute infrastructure and resource access were provided during the experiment?
+    - 三条查询必须具有明显不同的检索角度。
+    - 不要生成三个仅仅替换少量同义词的句子。
+    - 不要遗漏原问题中的关键概念。
+    - 不要编造原问题没有给出的数字、结论、人名或专有名词。
+    - 不要回答问题。
+    - 只返回包含 3 个字符串的 JSON 数组。
+    - 不要返回 Markdown 代码块。
 
     用户问题：
     {question}

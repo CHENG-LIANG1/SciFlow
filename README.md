@@ -1,5 +1,7 @@
 # SciFlow API
 
+[English](README.md) | [中文](README.zh-CN.md)
+
 SciFlow API is a FastAPI service for uploading PDF documents, extracting and chunking their text, storing multilingual embeddings in PostgreSQL with pgvector, and answering document-grounded questions through a Moonshot/Kimi-compatible API.
 
 ## What it includes
@@ -7,6 +9,8 @@ SciFlow API is a FastAPI service for uploading PDF documents, extracting and chu
 - PDF upload and text extraction with PyMuPDF
 - Page- and chunk-level document storage
 - Multilingual semantic search with `paraphrase-multilingual-MiniLM-L12-v2`
+- Parent-child retrieval for precise matching with context-rich generation
+- Multi-query rewriting, Reciprocal Rank Fusion (RRF), and LLM reranking
 - Neighbor expansion and RAG prompt preview
 - Grounded answers generated through the Moonshot API
 - Alembic database migrations and a repeatable RAG evaluation script
@@ -124,6 +128,20 @@ The evaluation runner uses an already uploaded document and the cases in `evals/
 ```bash
 python evals/run_rag_eval.py --document-id "$DOCUMENT_ID" --limit 5
 ```
+
+Run the advanced retrieval pipeline with query rewriting, child-chunk retrieval,
+RRF, and reranking:
+
+```bash
+python evals/run_rag_eval.py \
+  --document-id "$DOCUMENT_ID" \
+  --pipeline advanced \
+  --limit 5
+```
+
+Evaluation facts may define multiple `aliases`. Aliases within one fact use OR
+matching, while `fact_match_mode` controls whether all or any facts must match.
+The generated report includes per-fact matching details under `fact_evaluation`.
 
 Reports are written to `evals/reports/`, which is ignored by Git.
 

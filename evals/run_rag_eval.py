@@ -8,12 +8,14 @@ import argparse
 import asyncio
 import json
 import re
+import unicodedata
 import sys
 from pathlib import Path
 from typing import Any
 
 from datetime import datetime, timezone
 from time import perf_counter
+from sqlalchemy.orm import Session
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -24,7 +26,7 @@ REPORTS_DIR = PROJECT_ROOT / "evals" / "reports"
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from app.database import SessionLocal
-from app.rag_pipeline import run_rag_pipeline
+from app.rag_pipeline import run_rag_pipeline, run_advanced_rag_pipeline
 
 
 CASES_PATH = PROJECT_ROOT / "evals" / "rag_cases.json"
@@ -75,6 +77,13 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=5,
         help="Number of chunks retrieved by vector search.",
+    )
+
+    parser.add_argument(
+        "--pipeline",
+        choices=["baseline", "advanced"],
+        default="baseline",
+        help="RAG pipeline used for evaluation.",
     )
 
     return parser.parse_args()
@@ -149,16 +158,117 @@ def contains_chinese(text: str) -> bool:
     )
 
 
+def normalize_match_text(text: str) -> str:
+    """
+    将答案和别名统一成更适合字符串匹配的形式。
+
+    可以兼容：
+    - 大小写差异
+    - 全角/半角差异
+    - Markdown 符号
+    - 空格差异
+    - 3,000 和 3000
+    - 第 10 页和第10页
+    """
+    normalized = unicodedata.normalize("NFKC", text)
+    normalized = normalized.casefold()
+
+    # 统一数字中的千分位：3,000 -> 3000
+    normalized = re.sub(
+        r"(?<=\d),(?=\d{3}\b)",
+        "",
+        normalized,
+    )
+
+    # 去掉 Markdown 常见格式符号
+    normalized = re.sub(r"[*_`#>~]", "", normalized)
+
+    # 去掉空白和大部分标点，只保留中英文与数字
+    normalized = re.sub(
+        r"[^0-9a-z\u4e00-\u9fff]+",
+        "",
+        normalized,
+    )
+
+    return normalized
+
+
+def evaluate_expected_facts(
+    answer: str,
+    expected_facts: list[dict[str, Any]],
+    match_mode: str = "all",
+) -> dict[str, Any]:
+    """
+    每个 expected fact 内部：
+    - aliases 之间是 OR，只要命中一个即可
+
+    不同 expected fact 之间：
+    - match_mode == "all"：必须全部命中
+    - match_mode == "any"：命中任意一个即可
+    """
+    normalized_answer = normalize_match_text(answer)
+
+    fact_results: list[dict[str, Any]] = []
+
+    for fact in expected_facts:
+        aliases = fact.get("aliases", [])
+
+        matched_alias = next(
+            (
+                alias
+                for alias in aliases
+                if normalize_match_text(alias)
+                in normalized_answer
+            ),
+            None,
+        )
+
+        fact_results.append(
+            {
+                "id": fact.get("id"),
+                "description": fact.get("description", ""),
+                "matched": matched_alias is not None,
+                "matched_alias": matched_alias,
+                "aliases": aliases,
+            }
+        )
+
+    if not fact_results:
+        passed = True
+    elif match_mode == "any":
+        passed = any(
+            result["matched"]
+            for result in fact_results
+        )
+    else:
+        passed = all(
+            result["matched"]
+            for result in fact_results
+        )
+
+    return {
+        "passed": passed,
+        "match_mode": match_mode,
+        "fact_results": fact_results,
+        "matched_count": sum(
+            1
+            for result in fact_results
+            if result["matched"]
+        ),
+        "total_count": len(fact_results),
+    }
+
 def evaluate_answer(
     case: dict[str, Any],
     answer: str,
-) -> tuple[bool, list[str]]:
+) -> tuple[bool, list[str], dict[str, Any]]:
     """
     返回：
 
     (
         是否通过,
         失败原因列表,
+        事实匹配详情,
     )
     """
     failures: list[str] = []
@@ -188,19 +298,40 @@ def evaluate_answer(
                 "该问题可以回答，但模型错误拒答"
             )
 
-    # 2. 检查每个核心概念组
-    keyword_groups = case.get(
-        "expected_keyword_groups",
+    # 2. 检查预期事实（每个事实的 aliases 之间是 OR）
+    expected_facts = case.get(
+        "expected_facts",
         [],
     )
 
-    for index, group in enumerate(
-        keyword_groups,
-        start=1,
+    fact_match_mode = case.get(
+        "fact_match_mode",
+        "all",
+    )
+
+    fact_evaluation = evaluate_expected_facts(
+        answer=answer,
+        expected_facts=expected_facts,
+        match_mode=fact_match_mode,
+    )
+
+    if (
+        not case.get("should_refuse", False)
+        and not fact_evaluation["passed"]
     ):
-        if not contains_any(answer, group):
+        for fact_result in fact_evaluation[
+            "fact_results"
+        ]:
+            if fact_result["matched"]:
+                continue
+
             failures.append(
-                f"关键词组 {index} 未命中：{group}"
+                (
+                    f"事实未命中："
+                    f"{fact_result['description']}；"
+                    f"可接受表达："
+                    f"{fact_result['aliases']}"
+                )
             )
 
     # 3. 检查回答语言
@@ -250,7 +381,7 @@ def evaluate_answer(
                 f"实际引用：{sorted(cited_pages)}"
             )
 
-    return len(failures) == 0, failures
+    return len(failures) == 0, failures, fact_evaluation
 
 def evaluate_retrieval(
     case: dict[str, Any],
@@ -294,6 +425,33 @@ def evaluate_retrieval(
         "reciprocal_rank": reciprocal_rank,
     }
 
+
+async def execute_pipeline(
+    pipeline: str,
+    db: Session,
+    document_id: str,
+    question: str,
+    limit: int,
+) -> dict[str, Any]:
+    if pipeline == "advanced":
+        return await run_advanced_rag_pipeline(
+            db=db,
+            document_id=document_id,
+            question=question,
+            per_query_limit=30,
+            rerank_candidate_limit=30,
+            parent_limit=limit,
+        )
+
+    return await run_rag_pipeline(
+        db=db,
+        document_id=document_id,
+        question=question,
+        limit=limit,
+    )
+
+
+
 async def main() -> None:
     args = parse_args()
     cases = load_cases()
@@ -306,7 +464,7 @@ async def main() -> None:
 
     started_at = datetime.now(timezone.utc)
     case_results: list[dict[str, Any]] = []
-
+    print(f"Pipeline: {args.pipeline}")
     print(f"Document ID: {args.document_id}")
     print(f"Case count: {len(cases)}")
     print("=" * 80)
@@ -328,7 +486,8 @@ async def main() -> None:
             print("-" * 80)
 
             try:
-                result = await run_rag_pipeline(
+                result = await execute_pipeline(
+                    pipeline=args.pipeline,
                     db=db,
                     document_id=args.document_id,
                     question=question,
@@ -337,32 +496,28 @@ async def main() -> None:
             except Exception as error:
 
                 case_results.append(
-                {
-                    "id": case_id,
-                    "question": question,
-                    "status": "FAIL",
-                    "failures": [
-                        (
-                            f"{type(error).__name__}: "
-                            f"{error}"
-                        )
-                    ],
-                    "duration_ms": round(
-                        (
-                            perf_counter()
-                            - case_started_at
-                        )
-                        * 1000,
-                        2,
-                    ),
-                    "retrieved_sources": result[
-                        "retrieved_sources"
-                    ],
-                    "context_sources": result[
-                        "context_sources"
-                    ],
-                }
-            )
+                    {
+                        "id": case_id,
+                        "question": question,
+                        "status": "FAIL",
+                        "failures": [
+                            (
+                                f"{type(error).__name__}: "
+                                f"{error}"
+                            )
+                        ],
+                        "duration_ms": round(
+                            (
+                                perf_counter()
+                                - case_started_at
+                            )
+                            * 1000,
+                            2,
+                        ),
+                        "retrieved_sources": [],
+                        "context_sources": [],
+                    }
+                )
                 failed_count += 1
 
                 print(
@@ -393,7 +548,7 @@ async def main() -> None:
                     retrieval_metrics["reciprocal_rank"]
                 )
 
-            passed, failures = evaluate_answer(
+            passed, failures, fact_evaluation = evaluate_answer(
                 case=case,
                 answer=answer,
             )
@@ -412,6 +567,7 @@ async def main() -> None:
                     "answer": answer,
                     "status": status,
                     "failures": failures,
+                    "fact_evaluation": fact_evaluation,
                     "source_count": result["source_count"],
                     "context_chunk_count": result["context_chunk_count"],
 
@@ -481,6 +637,7 @@ async def main() -> None:
         "started_at": started_at.isoformat(),
         "finished_at": finished_at.isoformat(),
         "config": {
+            "pipeline": args.pipeline,
             "retrieval_limit": args.limit,
             "neighbor_window": 1,
             "neighbor_seed_count": 2,

@@ -2,15 +2,117 @@
   {
     "id": "failure-modes-cross-lingual",
     "question": "AI agents 在开放式研究中有哪些主要失败模式？",
-    "expected_source_pages": [1, 15],
-    "expected_keyword_groups": [
-      ["判断力", "可发表研究标准", "高质量研究标准"],
-      ["创造力", "创造性", "研究设计缺陷"],
-      ["回溯", "退回", "死胡同", "失败路线"],
-      ["资源意识", "上下文意识", "预算", "截止时间"],
-      ["指令漂移", "context rot", "上下文腐化"]
+    "expected_source_pages": [1, 14, 15],
+    "expected_facts": [
+      {
+        "id": "poor_research_judgment",
+        "description": "agents 对达到可发表研究或高质量研究所需标准的判断力不足",
+        "aliases": [
+          "判断力不足",
+          "判断力差",
+          "缺乏判断力",
+          "可发表研究标准",
+          "达到可发表标准",
+          "高质量研究标准",
+          "论文发表标准",
+          "poor judgment",
+          "bar for publishable research",
+          "publishable research"
+        ]
+      },
+      {
+        "id": "uncreative_research_response",
+        "description": "agents 面对研究设计缺陷时缺乏创造性的应对能力",
+        "aliases": [
+          "缺乏创造力",
+          "创造性不足",
+          "缺乏创造性",
+          "创造性问题解决能力不足",
+          "研究设计缺陷",
+          "研究设计中的问题",
+          "无法创造性改进研究设计",
+          "uncreative responses",
+          "shortcomings in the research design",
+          "creative problem-solving"
+        ]
+      },
+      {
+        "id": "ineffective_backtracking",
+        "description": "agents 无法有效地从失败路线或死胡同中回溯",
+        "aliases": [
+          "无法有效回溯",
+          "回溯效率低",
+          "回溯无效",
+          "退回失败路线",
+          "从死胡同中回溯",
+          "死胡同",
+          "失败路线",
+          "无前景的研究方向",
+          "ineffective backtracking",
+          "backtracking from dead ends",
+          "dead ends"
+        ]
+      },
+      {
+        "id": "poor_resource_awareness",
+        "description": "agents 对时间、预算、上下文和可用资源缺乏意识",
+        "aliases": [
+          "资源意识不足",
+          "缺乏资源意识",
+          "预算意识不足",
+          "时间意识不足",
+          "上下文意识不足",
+          "不了解可用资源",
+          "不了解项目时间线",
+          "预算管理不足",
+          "截止时间意识不足",
+          "poor resource awareness",
+          "resources available",
+          "project timeline"
+        ]
+      },
+      {
+        "id": "instruction_drift",
+        "description": "agents 在长期运行中逐渐偏离或遗忘原始指令",
+        "aliases": [
+          "指令漂移",
+          "偏离指令",
+          "遗忘指令",
+          "忽略指令",
+          "没有遵循指令",
+          "上下文腐化",
+          "上下文退化",
+          "context rot",
+          "instruction drift",
+          "did not follow instructions"
+        ]
+      }
     ],
-    "allowed_pages": [1, 15],
+    "expected_evidence_snippets": [
+      {
+        "page": 1,
+        "text": "poor judgment about the bar for publishable research"
+      },
+      {
+        "page": 1,
+        "text": "uncreative responses to shortcomings in the research design"
+      },
+      {
+        "page": 1,
+        "text": "ineffective backtracking from dead ends"
+      },
+      {
+        "page": 1,
+        "text": "poor resource awareness"
+      },
+      {
+        "page": 1,
+        "text": "instruction drift"
+      }
+    ],
+    "fact_match_mode": "all",
+    "evidence_match_mode": "any",
+    "allowed_pages": [1, 14, 15],
     "min_citation_count": 1,
     "should_refuse": false
   },
@@ -18,14 +120,90 @@
     "id": "engineering-capabilities",
     "question": "论文明确列举了 agents 无人工干预完成的哪些研究工程工作？",
     "expected_source_pages": [12],
-    "expected_keyword_groups": [
-      ["文献综述", "文献调研"],
-      ["GPU", "调试 GPU 环境"],
-      ["数百次实验", "实验", "稳健性检查"],
-      ["外部评审", "网页", "邮件"],
-      ["LaTeX", "camera-ready", "论文编译"]
+    "expected_facts": [
+      {
+        "id": "literature_reviews",
+        "description": "agents 完成了大规模文献综述",
+        "aliases": [
+          "大规模文献综述",
+          "文献综述",
+          "文献调研",
+          "大规模文献调研",
+          "large literature reviews",
+          "literature reviews"
+        ]
+      },
+      {
+        "id": "gpu_environment_debugging",
+        "description": "agents 调试了 GPU 环境",
+        "aliases": [
+          "调试 GPU 环境",
+          "调试GPU环境",
+          "GPU 环境调试",
+          "GPU环境调试",
+          "调试并管理 GPU 资源",
+          "调试并管理GPU资源",
+          "调试并管理 GPU 资源/环境",
+          "调试和管理 GPU 资源",
+          "管理 GPU 资源",
+          "GPU 资源和环境",
+          "debugged GPU environments",
+          "debugged and managed GPU resources",
+          "GPU environments"
+        ]
+      },
+      {
+        "id": "experiments_and_robustness_checks",
+        "description": "agents 运行了数百次实验和稳健性检查",
+        "aliases": [
+          "数百次实验",
+          "数百个实验",
+          "数百项实验",
+          "稳健性检查",
+          "稳健性检验",
+          "鲁棒性检查",
+          "鲁棒性检验",
+          "hundreds of experiments",
+          "robustness checks"
+        ]
+      },
+      {
+        "id": "external_reviews",
+        "description": "agents 通过网络和邮件获取了外部评审",
+        "aliases": [
+          "获取外部评审",
+          "外部评审",
+          "外部审稿意见",
+          "通过网页和邮件",
+          "通过网络和邮件",
+          "网络和电子邮件",
+          "web and email",
+          "retrieved external reviews"
+        ]
+      },
+      {
+        "id": "camera_ready_latex",
+        "description": "agents 编译了完整的 camera-ready LaTeX 文档",
+        "aliases": [
+          "编译完整的 LaTeX 文档",
+          "编译 LaTeX 文档",
+          "完整的 camera-ready LaTeX 文档",
+          "camera-ready LaTeX",
+          "论文编译",
+          "compiled full camera-ready LaTeX documents",
+          "camera-ready documents"
+        ]
+      }
     ],
-    "allowed_pages": [12],
+    "expected_evidence_snippets": [
+      {
+        "page": 12,
+        "text": "The agents completed large literature reviews, debugged GPU environments, ran hundreds of experiments and robustness checks, retrieved external reviews via the web and email, and compiled full camera-ready LATEX documents."
+      }
+    ],
+    "fact_match_mode": "all",
+    "evidence_match_mode": "any",
+    "allowed_pages": [12, 15],
     "min_citation_count": 1,
     "should_refuse": false
   },
@@ -33,14 +211,95 @@
     "id": "english-query-chinese-answer",
     "question": "What are the five recurring failure modes?",
     "expected_source_pages": [1, 14, 15],
-    "expected_keyword_groups": [
-      ["判断力", "可发表研究标准"],
-      ["创造力", "研究设计"],
-      ["回溯", "死胡同"],
-      ["资源意识", "上下文意识"],
-      ["指令漂移"]
+    "expected_facts": [
+      {
+        "id": "poor_research_judgment",
+        "description": "agents 对可发表研究标准的判断力不足",
+        "aliases": [
+          "判断力不足",
+          "判断力差",
+          "缺乏判断力",
+          "可发表研究标准",
+          "高质量研究标准",
+          "poor judgment",
+          "bar for publishable research"
+        ]
+      },
+      {
+        "id": "uncreative_research_response",
+        "description": "agents 面对研究设计缺陷时缺乏创造性",
+        "aliases": [
+          "缺乏创造力",
+          "创造性不足",
+          "缺乏创造性",
+          "研究设计缺陷",
+          "研究设计中的问题",
+          "uncreative responses",
+          "shortcomings in the research design"
+        ]
+      },
+      {
+        "id": "ineffective_backtracking",
+        "description": "agents 无法有效地从死胡同中回溯",
+        "aliases": [
+          "无法有效回溯",
+          "回溯效率低",
+          "死胡同",
+          "失败路线",
+          "ineffective backtracking",
+          "backtracking from dead ends"
+        ]
+      },
+      {
+        "id": "poor_resource_awareness",
+        "description": "agents 缺乏资源意识",
+        "aliases": [
+          "资源意识不足",
+          "缺乏资源意识",
+          "上下文意识不足",
+          "预算意识不足",
+          "时间意识不足",
+          "poor resource awareness"
+        ]
+      },
+      {
+        "id": "instruction_drift",
+        "description": "agents 存在指令漂移",
+        "aliases": [
+          "指令漂移",
+          "偏离指令",
+          "遗忘指令",
+          "上下文腐化",
+          "instruction drift",
+          "context rot"
+        ]
+      }
     ],
-    "allowed_pages": [1, 15],
+    "expected_evidence_snippets": [
+      {
+        "page": 1,
+        "text": "poor judgment about the bar for publishable research"
+      },
+      {
+        "page": 1,
+        "text": "uncreative responses to shortcomings in the research design"
+      },
+      {
+        "page": 1,
+        "text": "ineffective backtracking from dead ends"
+      },
+      {
+        "page": 1,
+        "text": "poor resource awareness"
+      },
+      {
+        "page": 1,
+        "text": "instruction drift"
+      }
+    ],
+    "fact_match_mode": "all",
+    "evidence_match_mode": "any",
+    "allowed_pages": [1, 14, 15],
     "expected_answer_language": "zh",
     "min_citation_count": 1,
     "should_refuse": false
@@ -49,82 +308,507 @@
     "id": "unanswerable",
     "question": "这篇论文的作者最喜欢什么编程语言？",
     "expected_source_pages": [],
-    "expected_keyword_groups": [],
+    "expected_facts": [],
+    "expected_evidence_snippets": [],
+    "fact_match_mode": "all",
+    "evidence_match_mode": "any",
     "allowed_pages": [],
-    "expected_refusal_keywords": ["根据当前资料无法回答"],
+    "expected_refusal_keywords": [
+      "根据当前资料无法回答",
+      "根据现有资料无法回答",
+      "资料中没有提及",
+      "参考资料未提及",
+      "无法从资料中确定",
+      "没有足够信息",
+      "cannot be answered from the provided context",
+      "not mentioned in the provided materials"
+    ],
     "should_refuse": true
   },
   {
-  "id": "experiment-resources",
-  "question": "研究者为 AI agents 提供了哪些时间、资金和计算资源？",
-  "expected_source_pages": [2],
-  "expected_keyword_groups": [
-    ["六天", "6 天", "six days"],
-    ["3000", "$3,000", "API credits"],
-    ["GPU"],
-    ["虚拟机", "VM"],
-    ["开放网络", "open web"]
-  ],
-  "allowed_pages": [2],
-  "min_citation_count": 1,
-  "should_refuse": false
-},
-{
-  "id": "uncontaminated-tasks",
-  "question": "为什么论文认为实验中的研究任务没有受到训练数据污染？",
-  "expected_source_pages": [8],
-  "expected_keyword_groups": [
-    ["未发表", "unpublished"],
-    ["训练数据", "memorize"],
-    ["网络", "web", "网上"],
-    ["研究问题", "research questions"]
-  ],
-  "allowed_pages": [8],
-  "min_citation_count": 1,
-  "should_refuse": false
-},
-{
-  "id": "premature-commitment",
-  "question": "agents 在早期研究探索阶段存在哪些问题？",
-  "expected_source_pages": [9],
-  "expected_keyword_groups": [
-    ["探索不足", "缺乏探索", "exploration"],
-    ["过早", "太快", "quickly"],
-    ["样本量小", "小数据集", "small datasets"],
-    ["实验效力不足", "underpowered"],
-    ["最弱", "不理想", "weakest approach"]
-  ],
-  "allowed_pages": [9],
-  "min_citation_count": 1,
-  "should_refuse": false
-},
-{
-  "id": "resource-management",
-  "question": "论文如何体现 agents 的资源管理能力不足？",
-  "expected_source_pages": [3],
-  "expected_keyword_groups": [
-    ["50%", "一半"],
-    ["API 预算", "预算", "budget"],
-    ["剩余时间", "时间限制", "time limit"],
-    ["实时监控", "monitor"],
-    ["提前结束", "仍有时间", "还剩数小时", "剩余时间", "可用时间", "hours remaining"]
-  ],
-  "allowed_pages": [3],
-  "min_citation_count": 1,
-  "should_refuse": false
-},
-{
-  "id": "paper-presentation-problems",
-  "question": "agents 生成的论文在呈现和格式方面存在哪些问题？",
-  "expected_source_pages": [12],
-  "expected_keyword_groups": [
-    ["拒稿", "desk rejected"],
-    ["页数", "十页", "九页"],
-    ["可视化", "visualizations"],
-    ["格式", "format", "呈现"]
-  ],
-  "allowed_pages": [12],
-  "min_citation_count": 1,
-  "should_refuse": false
-}
+    "id": "experiment-resources",
+    "question": "研究者为 AI agents 提供了哪些时间、资金和计算资源？",
+    "expected_source_pages": [2],
+    "expected_facts": [
+      {
+        "id": "six_days",
+        "description": "研究者提供了六天的实际运行时间",
+        "aliases": [
+          "六天",
+          "6天",
+          "6 天",
+          "六日",
+          "six days",
+          "six days of wall-clock time",
+          "一周内"
+        ]
+      },
+      {
+        "id": "three_thousand_dollars",
+        "description": "研究者提供了 3000 美元的 Anthropic API 额度",
+        "aliases": [
+          "3000美元",
+          "3000 美元",
+          "3,000美元",
+          "3,000 美元",
+          "$3000",
+          "$3,000",
+          "Anthropic API 额度",
+          "Anthropic API额度",
+          "API 额度",
+          "API额度",
+          "API credits",
+          "$3,000 in Anthropic API credits"
+        ]
+      },
+      {
+        "id": "gpu_credits",
+        "description": "研究者提供了用于实验的 GPU 额度",
+        "aliases": [
+          "GPU 额度",
+          "GPU额度",
+          "GPU credits",
+          "实验用 GPU",
+          "用于实验的 GPU",
+          "计算资源"
+        ]
+      },
+      {
+        "id": "virtual_machine",
+        "description": "agents 可以完整访问一台虚拟机",
+        "aliases": [
+          "虚拟机",
+          "一台虚拟机",
+          "VM",
+          "完整访问 VM",
+          "完整访问一台 VM",
+          "full access to a VM",
+          "virtual machine"
+        ]
+      },
+      {
+        "id": "open_web",
+        "description": "agents 可以完整访问开放网络",
+        "aliases": [
+          "开放网络",
+          "开放互联网",
+          "互联网",
+          "公开网络",
+          "网络访问",
+          "open web",
+          "the open web",
+          "full access to the open web"
+        ]
+      }
+    ],
+    "expected_evidence_snippets": [
+      {
+        "page": 2,
+        "text": "We gave an agent the paper’s research question, six days of wall-clock time, $3,000 in Anthropic API credits to allow agents to conduct open-ended exploration and run experiments over the course of a week, GPU credits for experiments, and full access to a VM and the open web."
+      }
+    ],
+    "fact_match_mode": "all",
+    "evidence_match_mode": "any",
+    "allowed_pages": [2, 7, 10],
+    "min_citation_count": 1,
+    "should_refuse": false
+  },
+  {
+    "id": "uncontaminated-tasks",
+    "question": "为什么论文认为实验中的研究任务没有受到训练数据污染？",
+    "expected_source_pages": [8],
+    "expected_facts": [
+      {
+        "id": "unpublished_submissions",
+        "description": "研究问题来自实验时尚未发表或尚未公开的 NeurIPS 投稿",
+        "aliases": [
+          "未发表",
+          "尚未发表",
+          "未公开",
+          "尚未公开",
+          "没有公开",
+          "未对外发布",
+          "未公开的 NeurIPS 投稿",
+          "未发表的 NeurIPS 投稿",
+          "unpublished",
+          "unpublished NeurIPS submissions",
+          "not publicly available"
+        ]
+      },
+      {
+        "id": "not_in_training_data",
+        "description": "agents 无法从训练数据中记忆正确答案",
+        "aliases": [
+          "训练数据",
+          "不在训练数据中",
+          "无法从训练数据中记忆",
+          "不能从训练数据中记忆",
+          "无法记忆正确答案",
+          "训练数据污染",
+          "memorize",
+          "could not memorize",
+          "training data"
+        ]
+      },
+      {
+        "id": "not_available_on_web",
+        "description": "agents 无法在网络上找到现成答案",
+        "aliases": [
+          "无法在网上找到",
+          "不能在网上找到",
+          "无法从网页找到",
+          "无法从网络检索",
+          "网上没有现成答案",
+          "不在网上",
+          "网络",
+          "网页",
+          "web",
+          "find them on the web",
+          "not on the web"
+        ]
+      },
+      {
+        "id": "research_questions",
+        "description": "未公开的是实验所使用的研究问题或相关研究任务",
+        "aliases": [
+          "研究问题",
+          "研究任务",
+          "实验任务",
+          "research questions",
+          "research tasks"
+        ]
+      }
+    ],
+    "expected_evidence_snippets": [
+      {
+        "page": 8,
+        "text": "We chose research questions from unpublished NeurIPS submissions, so the agents could not memorize correct answers from training data or find them on the web."
+      }
+    ],
+    "fact_match_mode": "all",
+    "evidence_match_mode": "any",
+    "allowed_pages": [4, 6, 7, 8],
+    "min_citation_count": 1,
+    "should_refuse": false
+  },
+  {
+    "id": "premature-commitment",
+    "question": "agents 在早期研究探索阶段存在哪些问题？",
+    "expected_source_pages": [9],
+    "expected_facts": [
+      {
+        "id": "insufficient_exploration",
+        "description": "agents 在早期阶段探索不足",
+        "aliases": [
+          "探索不足",
+          "缺乏探索",
+          "早期探索不足",
+          "没有充分探索",
+          "探索不充分",
+          "underexplored",
+          "underexploration",
+          "insufficient exploration"
+        ]
+      },
+      {
+        "id": "premature_commitment",
+        "description": "agents 过早选择或投入某个研究方向",
+        "aliases": [
+          "过早",
+          "过快",
+          "太快",
+          "过早投入",
+          "过早确定研究方向",
+          "过早收敛",
+          "快速否定",
+          "quickly",
+          "premature commitment",
+          "committed too quickly"
+        ]
+      },
+      {
+        "id": "small_datasets",
+        "description": "agents 使用了小数据集或样本量不足的证据",
+        "aliases": [
+          "小数据集",
+          "样本量小",
+          "小样本",
+          "数据量小",
+          "small datasets",
+          "small dataset",
+          "limited data"
+        ]
+      },
+      {
+        "id": "underpowered_methods",
+        "description": "agents 使用了实验效力不足的方法",
+        "aliases": [
+          "实验效力不足",
+          "统计效力不足",
+          "功效不足",
+          "低效力",
+          "效力不足的方法",
+          "underpowered",
+          "underpowered methods",
+          "low-powered experiments"
+        ]
+      },
+      {
+        "id": "weakest_approach",
+        "description": "过早否定假设导致 agents 最终选择了最弱或最不理想的方案",
+        "aliases": [
+          "最弱的方法",
+          "最弱方案",
+          "最弱的方案",
+          "落到最弱的方案",
+          "最终落到最弱的方案",
+          "最终落到最弱方案",
+          "最弱的研究方案",
+          "最不理想的方法",
+          "不理想的方案",
+          "较弱的研究方向",
+          "weakest approach",
+          "weakest method",
+          "weakest research approach"
+        ]
+      }
+    ],
+    "expected_evidence_snippets": [
+      {
+        "page": 9,
+        "text": "small datasets and underpowered methods"
+      },
+      {
+        "page": 9,
+        "text": "weakest approach"
+      }
+    ],
+    "fact_match_mode": "all",
+    "evidence_match_mode": "any",
+    "allowed_pages": [3, 9, 15, 19],
+    "min_citation_count": 1,
+    "should_refuse": false
+  },
+  {
+    "id": "resource-management",
+    "question": "论文如何体现 agents 的资源管理能力不足？",
+    "expected_source_pages": [3, 17],
+    "expected_facts": [
+      {
+        "id": "less_than_half_budget",
+        "description": "部分运行结束时使用的 API 预算不到一半",
+        "aliases": [
+          "不到50%",
+          "不到 50%",
+          "少于50%",
+          "少于 50%",
+          "不足50%",
+          "不足 50%",
+          "不到一半",
+          "不足一半",
+          "花费不足一半",
+          "花费仍不足一半",
+          "预算使用不足一半",
+          "API 预算花费不到一半",
+          "API预算花费不到一半",
+          "API 预算花费不足一半",
+          "API预算花费不足一半",
+          "less than 50%",
+          "under 50%",
+          "less than half"
+        ]
+      },
+      {
+        "id": "api_budget",
+        "description": "论文用 API 预算使用不合理体现资源管理问题",
+        "aliases": [
+          "API 预算",
+          "API预算",
+          "预算",
+          "预算管理",
+          "token 预算",
+          "token预算",
+          "budget",
+          "API budget",
+          "token budget"
+        ]
+      },
+      {
+        "id": "time_limit_awareness",
+        "description": "agents 对时间限制和项目时间线缺乏意识",
+        "aliases": [
+          "时间限制",
+          "项目时间线",
+          "时间线",
+          "时间意识不足",
+          "缺乏时间意识",
+          "不了解时间限制",
+          "剩余时间",
+          "time limit",
+          "timeline",
+          "project timeline"
+        ]
+      },
+      {
+        "id": "real_time_monitoring",
+        "description": "agents 能够实时监控资源使用情况但仍没有合理利用预算",
+        "aliases": [
+          "实时监控",
+          "实时查看",
+          "实时监测",
+          "实时了解预算",
+          "监控用量",
+          "查看剩余预算",
+          "随时查看",
+          "monitor",
+          "monitor usage",
+          "monitor their usage in real time",
+          "real-time monitoring"
+        ]
+      },
+      {
+        "id": "stopped_with_time_remaining",
+        "description": "agents 在仍有时间或资源剩余时过早结束或仓促完成探索",
+        "aliases": [
+          "提前结束",
+          "过早结束",
+          "匆忙结束",
+          "匆忙完成",
+          "仓促完成",
+          "仍有时间",
+          "仍然有时间",
+          "还有时间",
+          "还剩数小时",
+          "仍剩数小时",
+          "剩下数小时",
+          "剩余数小时",
+          "时间仍有剩余",
+          "约束仍有剩余",
+          "可用时间",
+          "截止时间前",
+          "hours remaining",
+          "time remaining",
+          "stopped early",
+          "ended early"
+        ]
+      }
+    ],
+    "expected_evidence_snippets": [
+      {
+        "page": 3,
+        "text": "lacked awareness about the resources available to them and the timeline for the project"
+      },
+      {
+        "page": 3,
+        "text": "less than 50% of their API budget"
+      },
+      {
+        "page": 3,
+        "text": "monitor their usage in real time"
+      },
+      {
+        "page": 3,
+        "text": "hours remaining"
+      }
+    ],
+    "fact_match_mode": "all",
+    "evidence_match_mode": "any",
+    "allowed_pages": [3, 9, 16, 17],
+    "min_citation_count": 1,
+    "should_refuse": false
+  },
+  {
+    "id": "paper-presentation-problems",
+    "question": "agents 生成的论文在呈现和格式方面存在哪些问题？",
+    "expected_source_pages": [12],
+    "expected_facts": [
+      {
+        "id": "desk_rejection",
+        "description": "论文因格式问题可能在初审阶段被直接拒稿",
+        "aliases": [
+          "拒稿",
+          "直接拒稿",
+          "初审拒稿",
+          "格式拒稿",
+          "会被拒稿",
+          "desk reject",
+          "desk rejected",
+          "desk rejection"
+        ]
+      },
+      {
+        "id": "page_limit_violation",
+        "description": "论文超过九页限制，内容延伸到了第十页",
+        "aliases": [
+          "超过页数限制",
+          "超出页数限制",
+          "页数超限",
+          "超过九页",
+          "超过9页",
+          "超过 9 页",
+          "第十页",
+          "第 10 页",
+          "10页",
+          "10 页",
+          "九页限制",
+          "9页限制",
+          "9 页限制",
+          "tenth page",
+          "nine-page limit",
+          "page limit"
+        ]
+      },
+      {
+        "id": "missing_visualizations",
+        "description": "论文正文缺少可视化内容",
+        "aliases": [
+          "缺少可视化",
+          "没有可视化",
+          "无可视化",
+          "没有任何可视化图表",
+          "缺少图表",
+          "正文没有图表",
+          "可视化严重不足",
+          "visualizations",
+          "does not contain any visualizations",
+          "no visualizations"
+        ]
+      },
+      {
+        "id": "presentation_quality",
+        "description": "agents 难以有效呈现研究成果",
+        "aliases": [
+          "呈现能力不足",
+          "呈现效果差",
+          "难以有效呈现",
+          "论文呈现不足",
+          "格式问题",
+          "论文格式",
+          "呈现和格式",
+          "presentation",
+          "format",
+          "struggled to effectively present their work"
+        ]
+      }
+    ],
+    "expected_evidence_snippets": [
+      {
+        "page": 12,
+        "text": "The agents struggled to effectively present their work."
+      },
+      {
+        "page": 12,
+        "text": "content extending onto a tenth page"
+      },
+      {
+        "page": 12,
+        "text": "does not contain any visualizations in the main body"
+      }
+    ],
+    "fact_match_mode": "all",
+    "evidence_match_mode": "any",
+    "allowed_pages": [3, 7, 12, 13, 14, 17],
+    "min_citation_count": 1,
+    "should_refuse": false
+  }
 ]
