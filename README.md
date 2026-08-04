@@ -2,118 +2,165 @@
 
 [English](README.md) | [中文](README.zh-CN.md)
 
-SciFlow is a full-stack research document workspace. The React/TypeScript frontend provides document, conversation, PDF preview, citation, and favorite workflows. The FastAPI backend handles ingestion, PostgreSQL/pgvector retrieval, multi-document RAG, and paper search.
+SciFlow is a local research document workspace. The React frontend and FastAPI backend are packaged in one application image, while PostgreSQL/pgvector, uploaded files, and the embedding model cache are kept in local Docker volumes. The application has no account system and does not upload documents to a SciFlow server.
 
-## Repository layout
+## One-command local startup
 
-```text
-SciFlow/
-├── src/                    # Frontend
-│   ├── components/         # UI and research presentation components
-│   ├── config/             # Models, prompts, personas, and skills
-│   ├── lib/                # Storage, validation, and pure helpers
-│   ├── styles/             # Base, workspace, overlay, theme, responsive CSS
-│   ├── types/              # TypeScript domain types
-│   ├── App.tsx             # Application orchestration
-│   └── main.tsx            # Browser entrypoint
-├── app/                    # Backend
-│   ├── routers/            # System, document, retrieval, RAG, and research routes
-│   ├── schemas/            # Pydantic schemas
-│   ├── main.py             # FastAPI composition root
-│   └── *_service.py        # Domain services
-├── alembic/                # Database migrations
-├── tests/                  # Backend tests
-├── evals/                  # RAG evaluations
-├── package.json            # Frontend dependencies
-├── requirements.txt        # Backend dependencies
-└── compose.yaml            # Local PostgreSQL/pgvector
-```
+### Requirements
 
-## Requirements
+- Docker Desktop with Docker Compose
+- At least 4 GB of memory allocated to Docker is recommended
+- Internet access for the first image build and first embedding-model download
 
-- Node.js `20.19+` or `22.12+`
-- Python `3.11–3.13`
-- Docker with Docker Compose
-- Internet access for the first Hugging Face embedding model download
-
-## Run the complete app locally
-
-Run commands from the repository root.
-
-### Backend setup
+### macOS / Linux
 
 ```bash
+./start-local.sh
+```
+
+On macOS, `start-local.command` can also be opened directly from Finder.
+
+### Windows
+
+Double-click `start-local.bat`, or run:
+
+```bat
+start-local.bat
+```
+
+You can also start it directly with Compose:
+
+```bash
+docker compose up -d --build --wait
+```
+
+Open <http://127.0.0.1:8000> after startup.
+
+- App: <http://127.0.0.1:8000>
+- API docs: <http://127.0.0.1:8000/docs>
+- Database check: <http://127.0.0.1:8000/api/db-test>
+
+The first build installs the Python, PyTorch, and frontend dependencies, so it takes longer than later starts. Subsequent starts reuse the image and embedding-model cache.
+
+## Stop the application
+
+```bash
+./stop-local.sh
+```
+
+On Windows, run `stop-local.bat`. Stopping the application preserves documents, database records, and the model cache.
+
+## Local data
+
+Docker creates three persistent volumes on the user's computer:
+
+| Data | Docker volume | Purpose |
+| --- | --- | --- |
+| PostgreSQL | `sciflow-postgres` | Document metadata, pages, chunks, and vectors |
+| Uploads | `sciflow-uploads` | Source PDFs and normalized files |
+| Model cache | `sciflow-model-cache` | Hugging Face embedding model |
+
+Conversations, favorites, UI settings, and model API keys remain in the current browser's local storage. Clearing site data removes those browser-side settings but does not delete documents stored in Docker.
+
+The service binds only to `127.0.0.1`, so it is not exposed to the LAN or internet by default. This is a single-machine, single-user package with no registration or login.
+
+Documents and database records always stay on the local machine. When a cloud model is configured, the question and retrieved document passages are still sent to that model provider. For fully local operation, configure a local OpenAI-compatible model endpoint and use `http://host.docker.internal:PORT/v1` as its Base URL.
+
+## Configure a model
+
+Open Settings in the lower-left corner and configure the API key, protocol, Base URL, and Model Name. The key stays in browser storage and is sent only to the local backend with model requests. Never commit real credentials in `.env`.
+
+## Useful commands
+
+```bash
+# Follow backend logs
+docker compose logs -f app
+
+# Rebuild and start
+docker compose up -d --build --wait
+
+# Use another local port
+SCIFLOW_PORT=8080 ./start-local.sh
+
+# Back up PostgreSQL
+docker compose exec -T db pg_dump -U sciflow sciflow > sciflow-database.sql
+
+# Back up uploaded files
+docker compose run --rm --no-deps -v "$PWD:/backup" app \
+  sh -c 'tar -czf /backup/sciflow-files.tar.gz -C /app/app/storage .'
+```
+
+Uploads are limited to 100 MB per file by default. To change the limit, add the following to `.env` in the repository root:
+
+```env
+SCIFLOW_MAX_UPLOAD_MB=200
+```
+
+To permanently erase all local data:
+
+```bash
+docker compose down -v
+```
+
+This cannot be undone. Use `docker compose down` for a normal stop.
+
+## Development mode
+
+Node.js and Python are needed on the host only when changing source code. Start the development database with its local port override:
+
+```bash
+docker compose -f compose.yaml -f compose.dev.yaml up -d --wait db
+
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-cp .env.example .env
-
-docker compose up -d --wait db
 alembic upgrade head
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Backend URLs:
-
-- API: <http://127.0.0.1:8000>
-- Swagger: <http://127.0.0.1:8000/docs>
-- Database check: <http://127.0.0.1:8000/db-test>
-
-### Frontend setup
-
-Open a second terminal:
+In another terminal:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open <http://127.0.0.1:5173>. Vite proxies `/api/*` to `http://127.0.0.1:8000` during local development.
-
-### Configure a model
-
-Open Settings in the lower-left corner and configure an API key, protocol, Base URL, and Model Name. The normal web flow stores model credentials in browser storage and sends the key to the backend per request. `.env` model settings are primarily for legacy endpoints, CLI tools, and evaluations; never commit real credentials.
-
-## Development commands
-
-```bash
-# Frontend
-npm run dev
-npm run lint
-npm run build
-
-# Backend
-source .venv/bin/activate
-PYTHONPATH=. pytest -q
-python -m compileall -q app
-alembic upgrade head
-```
+Open <http://127.0.0.1:5173>. Vite proxies `/api/*` to the local FastAPI process.
 
 ## Main endpoints
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/db-test` | Check PostgreSQL |
-| `GET/POST` | `/documents` | List or create documents |
-| `POST` | `/documents/upload` | Upload and process a document |
-| `GET/PATCH/DELETE` | `/documents/{id}` | Read, update, or delete a document |
-| `GET` | `/documents/{id}/file` | Preview the source PDF |
-| `POST` | `/documents/ask-multiple/stream` | Stream a multi-document answer |
-| `POST` | `/research/papers/search` | Search papers |
+| `GET` | `/api/db-test` | Check PostgreSQL |
+| `GET/POST` | `/api/documents` | List or create documents |
+| `POST` | `/api/documents/upload` | Upload and process a document |
+| `GET/PATCH/DELETE` | `/api/documents/{id}` | Read, update, or delete a document |
+| `GET` | `/api/documents/{id}/file` | Preview the source PDF |
+| `POST` | `/api/documents/ask-multiple/stream` | Stream a multi-document answer |
+| `POST` | `/api/research/papers/search` | Search papers |
 
-Use Swagger for authoritative request and response schemas.
+The historical root API paths remain available for existing scripts and tests. Use Swagger for authoritative schemas.
 
-## Deployment
+## Repository layout
 
-- Deploy the frontend to Vercel with `npm run build` and output directory `dist`.
-- Deploy the FastAPI backend to a service that supports long-running requests, background work, and persistent storage, such as Railway, Render, Fly.io, or your own server.
-- In production, point frontend API requests at the public HTTPS backend and configure CORS, PostgreSQL, and durable object/file storage.
+```text
+SciFlow/
+├── src/                  # React frontend
+├── app/                  # FastAPI backend
+├── alembic/              # Database migrations
+├── tests/                # Backend tests
+├── Dockerfile            # Multi-stage frontend/backend image
+├── compose.yaml          # Complete local application
+├── compose.dev.yaml      # Development database port override
+├── start-local.*         # One-command startup scripts
+└── stop-local.*          # Stop scripts
+```
 
 ## Troubleshooting
 
-- `127.0.0.1:8000` returns JSON instead of the app: that is the API; open `127.0.0.1:5173` for the frontend.
-- Requests fail in the browser: ensure both the backend on `8000` and frontend on `5173` are running.
-- Documents remain processing: inspect backend logs and verify database and Hugging Face access.
+- First build is slow: Docker must download base images and install PyTorch, Python, and Node dependencies.
+- Documents remain processing: run `docker compose logs -f app` and check Hugging Face access.
+- The app was stopped during processing: the task is marked failed on the next start; delete that document and upload it again.
+- Port 8000 is occupied: run `SCIFLOW_PORT=8080 ./start-local.sh`.
 - Sending is unavailable: configure a model and add at least one completed document to the conversation.
-- Port `5432` is occupied: change the host port in `compose.yaml` and update `DATABASE_URL`.
+- A service is unhealthy: inspect `docker compose ps` and `docker compose logs app db`.

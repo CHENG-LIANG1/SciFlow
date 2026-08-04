@@ -60,6 +60,23 @@ export type FavoriteAnswer = {
   createdAt: number
 }
 
+export type CitationFormat = 'apa7' | 'harvard' | 'mla9' | 'chicago' | 'ieee' | 'vancouver'
+
+export type DetectedCitation = {
+  id: string
+  text: string
+  pageNumber: number
+  documentId?: string | null
+  documentTitle?: string | null
+}
+
+export type FavoriteCitation = DetectedCitation & {
+  answerId?: string
+  question: string
+  conversationTitle: string
+  createdAt: number
+}
+
 export type DocumentOrganizer = { groups: string[]; groupById: Record<string, string>; order: string[] }
 export type Notice = { tone: 'error' | 'success'; message: string }
 export type DuplicateUpload = { file: File; existingTitle: string; suggestedTitle: string; addToConversation: boolean }
@@ -79,7 +96,7 @@ export type PreviewTooltip = {
 
 export type ResearchPersona = { id: string; name: string; description: string; prompt: string }
 export type ProviderProtocol = 'openai' | 'anthropic'
-export type SettingsPanel = 'model' | 'persona' | 'profile'
+export type SettingsPanel = 'model' | 'persona' | 'profile' | 'general'
 
 export type ModelProvider = {
   id: string

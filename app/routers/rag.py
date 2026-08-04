@@ -15,8 +15,9 @@ from app.rag_pipeline import (
     run_advanced_rag_pipeline,
     run_multi_document_rag_pipeline,
 )
-from app.schemas.rag import AskRequest, AskResponse, MultiAskRequest, RagSource
+from app.schemas.rag import AskRequest, AskResponse, CitationParaphraseRequest, CitationParaphraseResponse, MultiAskRequest, RagSource
 from app.document_ingestion import is_image_document
+from app.llm_service import generate_answer
 
 
 router = APIRouter(
@@ -38,6 +39,28 @@ def get_request_api_key(
             detail="请先配置模型 API Key。",
         )
     return api_key
+
+
+@router.post("/citations/paraphrase", response_model=CitationParaphraseResponse)
+async def paraphrase_citation(
+    request: CitationParaphraseRequest,
+    api_key: str = Depends(get_request_api_key),
+) -> CitationParaphraseResponse:
+    prompt = f"""Paraphrase the quoted research passage below while preserving its exact meaning, scope, uncertainty, and factual claims.
+Do not add facts, authors, dates, page numbers, or interpretation. Return only one polished paraphrase in the original language.
+
+Source: {request.document_title or 'Untitled source'}, page {request.page_number}
+Passage:
+{request.text}
+"""
+    paraphrase = await generate_answer(
+        prompt,
+        api_key=api_key,
+        provider_protocol=request.provider_protocol,
+        provider_base_url=request.provider_base_url,
+        model_name=request.model_name,
+    )
+    return CitationParaphraseResponse(paraphrase=paraphrase)
 
 
 def get_db() -> Generator[Session, None, None]:

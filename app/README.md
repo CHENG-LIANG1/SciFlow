@@ -10,3 +10,6 @@ The FastAPI backend is organized by responsibility:
 - `models.py`: SQLAlchemy persistence models
 
 Run it from the repository root with `uvicorn app.main:app --reload --port 8000`.
+The routers are available both at their historical root paths and under
+`/api`. When a compiled frontend exists in `dist/`, FastAPI also serves it at
+`/`, which is how the local Docker package ships the complete application.

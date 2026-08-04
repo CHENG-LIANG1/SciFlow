@@ -9,6 +9,8 @@
 
 import logging
 
+from sqlalchemy import update
+
 from app.child_chunk_index_service import rebuild_child_chunk_index
 from app.database import SessionLocal
 from app.embedding_service import generate_embedding
@@ -20,6 +22,30 @@ from app.document_ingestion import is_image_document
 
 
 logger = logging.getLogger(__name__)
+
+
+def recover_interrupted_documents() -> int:
+    """Mark in-process documents as failed after an application restart."""
+    db = SessionLocal()
+
+    try:
+        result = db.execute(
+            update(Document)
+            .where(Document.status == DocumentStatus.processing.value)
+            .values(
+                status=DocumentStatus.failed.value,
+                processing_progress=0,
+                processing_message="上次处理因应用关闭而中断",
+                processing_error="请删除该文档后重新上传。",
+            )
+        )
+        db.commit()
+        return int(result.rowcount or 0)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
 
 
 def build_document_summary(pages: list[dict], limit: int = 360) -> str | None:

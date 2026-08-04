@@ -66,3 +66,24 @@ class AskResponse(BaseModel):
     question: str
     answer: str
     sources: list[RagSource]
+
+
+class CitationParaphraseRequest(BaseModel):
+    text: str = Field(..., min_length=3, max_length=5000)
+    document_title: str | None = Field(default=None, max_length=500)
+    page_number: int = Field(..., ge=1)
+    citation_format: Literal["apa7", "harvard", "mla9", "chicago", "ieee", "vancouver"] = "apa7"
+    provider_protocol: Literal["openai", "anthropic"] = "openai"
+    provider_base_url: str = Field(..., min_length=8, max_length=500)
+    model_name: str = Field(..., min_length=1, max_length=200)
+
+    @field_validator("provider_base_url")
+    @classmethod
+    def validate_citation_base_url(cls, value: str) -> str:
+        from app.llm_service import validate_provider_base_url
+
+        return validate_provider_base_url(value)
+
+
+class CitationParaphraseResponse(BaseModel):
+    paraphrase: str

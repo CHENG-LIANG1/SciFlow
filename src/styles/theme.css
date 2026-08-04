@@ -256,7 +256,7 @@
 
 /* Use surface tone instead of structural divider lines. */
 .workspace-header { border-bottom: 0; background: rgba(241,237,231,.94); }
-.selected-scope { padding: 12px 13px; border: 0; border-radius: 12px; background: #efebe5; }
+.selected-scope { border: 0; }
 .research-canvas.has-conversation .selected-scope { margin-top: 0; }
 .scope-label-title small { padding: 3px 6px; border-left: 0; border-radius: 6px; background: #e3dfd8; }
 .scope-chip { border-color: transparent; background: #fffdf9; }
@@ -310,7 +310,6 @@ body, .app-shell, .workspace { background: var(--paper); }
 .sidebar-profile-avatar { background: #4a403a; }
 
 .workspace-header { color: var(--ink); background: rgba(237,232,225,.94); box-shadow: 0 1px 0 rgba(66,54,45,.035); }
-.workspace-kicker { color: #948a82; }
 .workspace-header strong { color: #342f2b; }
 .workspace-actions > .favorites-button, .workspace-actions > .upload-button { height: 36px; gap: 7px; padding: 0 11px; border: 1px solid #d7d0c7; border-radius: 9px; color: #514a44; background: #fffdf9; font-size: 10px; font-weight: 600; box-shadow: none; transform: none; }
 .workspace-actions > .favorites-button svg, .workspace-actions > .upload-button svg { width: 15px; height: 15px; }
@@ -389,7 +388,7 @@ body, .app-shell, .workspace { background: var(--paper); }
 .group-sidebar input:focus { border-color: #bd826c; outline: 0; box-shadow: 0 0 0 3px rgba(185,87,56,.08); }
 .group-sidebar form button { color: #fffaf5; background: #b75a3a; }
 .group-sidebar form button:hover:not(:disabled) { background: #a94f34; }
-.manager-document-list { gap: 2px; padding: 10px 12px 18px; background: #faf8f4; }
+.manager-document-list { gap: 2px; padding: 10px 12px 76px; background: #faf8f4; }
 .manager-list-heading { min-height: 42px; margin: -10px 0 2px; padding: 7px 8px; background: rgba(250,248,244,.96); }
 .manager-list-heading strong { color: #413b36; }
 .manager-list-heading span { color: #958c84; }
@@ -411,6 +410,453 @@ body, .app-shell, .workspace { background: var(--paper); }
 .row-action { width: 30px; height: 30px; color: #817870; }
 .row-action:hover, .row-action.is-active { color: #8f432e; background: #eee4dc; }
 .manager-check.is-checked, .manager-list-heading .manager-check.is-checked { border-color: #a94f34; background: #b75a3a; }
+
+/* Dark theme presets share structure and differ only in material and accent. */
+:root[data-theme] {
+  color-scheme: dark;
+  --app-bg: #111;
+  --paper: #171717;
+  --surface: #202020;
+  --surface-muted: #292929;
+  --surface-hover: #303030;
+  --surface-selected: #38312d;
+  --ink: #f1f1f1;
+  --muted: #a4a4a4;
+  --border: #393939;
+  --sidebar: #101010;
+  --accent: #f97316;
+  --accent-dark: #ea580c;
+  --accent-soft: rgba(249,115,22,.15);
+  --accent-contrast: #fff;
+  --dialog-overlay: rgba(0,0,0,.68);
+  --dialog-surface: var(--surface);
+  --dialog-header: var(--surface-muted);
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.35), 0 7px 22px rgba(0,0,0,.18);
+  --shadow-lg: 0 24px 72px rgba(0,0,0,.52);
+  --dialog-shadow: 0 28px 84px rgba(0,0,0,.58), 0 2px 8px rgba(0,0,0,.25);
+  --tone-a: #24312c;
+  --tone-b: #352720;
+  --tone-c: #252c38;
+  --tone-d: #34311f;
+}
+:root[data-theme="vercel"] {
+  --app-bg: #000;
+  --paper: #050505;
+  --surface: #0f0f0f;
+  --surface-muted: #171717;
+  --surface-hover: #222;
+  --surface-selected: #292929;
+  --ink: #ededed;
+  --muted: #a1a1aa;
+  --border: #2a2a2a;
+  --sidebar: #000;
+  --accent: #ededed;
+  --accent-dark: #fff;
+  --accent-soft: rgba(255,255,255,.12);
+  --accent-contrast: #000;
+  --tone-a: #15231d;
+  --tone-b: #29201d;
+  --tone-c: #1d2330;
+  --tone-d: #28251a;
+}
+:root[data-theme="codex"] {
+  --app-bg: #11100f;
+  --paper: #171615;
+  --surface: #211f1e;
+  --surface-muted: #292624;
+  --surface-hover: #342f2c;
+  --surface-selected: #3a2d27;
+  --border: #3d3936;
+  --sidebar: #11100f;
+  --accent: #f97316;
+  --accent-dark: #fb923c;
+}
+:root[data-theme="github"] {
+  --app-bg: #010409;
+  --paper: #0d1117;
+  --surface: #161b22;
+  --surface-muted: #21262d;
+  --surface-hover: #292f36;
+  --surface-selected: #1b3049;
+  --ink: #e6edf3;
+  --muted: #8b949e;
+  --border: #30363d;
+  --sidebar: #010409;
+  --accent: #58a6ff;
+  --accent-dark: #79c0ff;
+  --accent-soft: rgba(56,139,253,.16);
+  --accent-contrast: #08111d;
+  --tone-a: #17352f;
+  --tone-b: #34251f;
+  --tone-c: #172d49;
+  --tone-d: #34311f;
+}
+:root[data-theme="vue"] {
+  --app-bg: #0a100e;
+  --paper: #0f1715;
+  --surface: #17211e;
+  --surface-muted: #1e2b27;
+  --surface-hover: #273731;
+  --surface-selected: #203b31;
+  --ink: #e7f0ec;
+  --muted: #93a59e;
+  --border: #30413b;
+  --sidebar: #0a100e;
+  --accent: #42b883;
+  --accent-dark: #5fd39a;
+  --accent-soft: rgba(66,184,131,.16);
+  --accent-contrast: #07130e;
+  --tone-a: #17382d;
+  --tone-b: #38271f;
+  --tone-c: #1a3040;
+  --tone-d: #35331d;
+}
+
+:root[data-theme] body,
+:root[data-theme] .app-shell { color: var(--ink); background: var(--app-bg); }
+:root[data-theme] ::selection { color: var(--ink); background: var(--accent-soft); }
+:root[data-theme] .sidebar { background: var(--sidebar); }
+:root[data-theme] .workspace,
+:root[data-theme] .research-canvas,
+:root[data-theme] .settings-content,
+:root[data-theme] .favorite-reader,
+:root[data-theme] .document-manager-body,
+:root[data-theme] .manager-document-list { color: var(--ink); background: var(--paper); }
+:root[data-theme] .workspace-header,
+:root[data-theme] .settings-heading,
+:root[data-theme] .favorites-heading,
+:root[data-theme] .document-manager-header,
+:root[data-theme] .pdf-preview-header,
+:root[data-theme] .citation-composer > header,
+:root[data-theme] .citation-composer > footer { color: var(--ink); background: var(--surface-muted); }
+:root[data-theme] .scope-header h1,
+:root[data-theme] .workspace-header strong,
+:root[data-theme] .answer-heading h2,
+:root[data-theme] .answer-text,
+:root[data-theme] .favorite-reader h3,
+:root[data-theme] .settings-section-title strong,
+:root[data-theme] .profile-avatar-copy > strong,
+:root[data-theme] .default-citation-setting strong,
+:root[data-theme] .settings-subsection-copy strong,
+:root[data-theme] .theme-options strong,
+:root[data-theme] .language-options strong,
+:root[data-theme] .persona-grid strong,
+:root[data-theme] .document-manager-header h2,
+:root[data-theme] .manager-list-heading strong,
+:root[data-theme] .manager-document-row .document-title strong,
+:root[data-theme] .citation-composer h2,
+:root[data-theme] .citation-output p { color: var(--ink); }
+:root[data-theme] .scope-header p,
+:root[data-theme] .answer-text blockquote,
+:root[data-theme] .settings-heading p,
+:root[data-theme] .favorites-heading p,
+:root[data-theme] .settings-nav small,
+:root[data-theme] .settings-section-title small,
+:root[data-theme] .settings-subsection-copy small,
+:root[data-theme] .theme-options small,
+:root[data-theme] .language-options small,
+:root[data-theme] .persona-grid small,
+:root[data-theme] .default-citation-setting small,
+:root[data-theme] .document-manager-header p,
+:root[data-theme] .manager-document-row .document-copy small,
+:root[data-theme] .manager-heading-label span,
+:root[data-theme] .favorite-reader > header p { color: var(--muted); }
+
+:root[data-theme] .question-composer,
+:root[data-theme] .scope-chip,
+:root[data-theme] .prompt-presets button,
+:root[data-theme] .source-chip,
+:root[data-theme] .api-key-required,
+:root[data-theme] .custom-select-trigger,
+:root[data-theme] .custom-select-menu,
+:root[data-theme] .custom-select-menu button,
+:root[data-theme] .recent-documents-popover,
+:root[data-theme] .citation-menu,
+:root[data-theme] .modal,
+:root[data-theme] .settings-modal,
+:root[data-theme] .document-manager,
+:root[data-theme] .favorites-drawer,
+:root[data-theme] .citation-composer,
+:root[data-theme] .pdf-preview-shell,
+:root[data-theme] .settings-field input,
+:root[data-theme] .settings-field select,
+:root[data-theme] .api-key-field,
+:root[data-theme] .persona-settings > textarea,
+:root[data-theme] .citation-composer textarea,
+:root[data-theme] .manager-list-search,
+:root[data-theme] .group-sidebar input { border-color: var(--border); color: var(--ink); background: var(--surface); }
+:root[data-theme] .question-composer textarea,
+:root[data-theme] .api-key-field input,
+:root[data-theme] .manager-list-search input { color: var(--ink); }
+:root[data-theme] :is(textarea,input)::placeholder { color: var(--muted); }
+:root[data-theme] .question-composer:focus-within,
+:root[data-theme] .settings-field input:focus,
+:root[data-theme] .citation-composer textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+:root[data-theme] .question-composer,
+:root[data-theme] .question-composer:focus-within { border-color: transparent; }
+:root[data-theme] .question-composer:focus-within { box-shadow: var(--shadow-sm); }
+
+:root[data-theme] .settings-nav,
+:root[data-theme] .group-sidebar,
+:root[data-theme] .favorites-list,
+:root[data-theme] .favorites-tabs,
+:root[data-theme] .model-profile-manager,
+:root[data-theme] .profile-avatar-editor,
+:root[data-theme] .default-citation-setting,
+:root[data-theme] .citation-output { color: var(--ink); background: var(--surface-muted); }
+:root[data-theme] .settings-nav button,
+:root[data-theme] .group-row,
+:root[data-theme] .favorites-list > div,
+:root[data-theme] .row-action { color: var(--muted); }
+:root[data-theme] .settings-nav button:hover,
+:root[data-theme] .group-row:hover,
+:root[data-theme] .favorites-list > div:hover,
+:root[data-theme] .manager-document-row:hover,
+:root[data-theme] .custom-select-menu button:hover { color: var(--ink); background: var(--surface-hover); }
+:root[data-theme] .settings-nav button.is-active,
+:root[data-theme] .group-row.is-active,
+:root[data-theme] .favorites-list > div.is-active,
+:root[data-theme] .custom-select-menu button.is-selected,
+:root[data-theme] .manager-document-row.is-bulk-selected { color: var(--ink); background: var(--surface-selected); box-shadow: none; }
+
+:root[data-theme] .theme-options label,
+:root[data-theme] .language-options label,
+:root[data-theme] .persona-grid,
+:root[data-theme] .persona-grid label,
+:root[data-theme] .group-delete-options label { border-color: var(--border); color: var(--ink); background: var(--surface); }
+:root[data-theme] .theme-options label:hover,
+:root[data-theme] .language-options label:hover,
+:root[data-theme] .persona-grid label:hover { border-color: var(--accent); background: var(--surface-hover); }
+:root[data-theme] .theme-options label.is-selected,
+:root[data-theme] .language-options label.is-selected,
+:root[data-theme] .persona-grid label.is-selected { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 3px var(--accent-soft); }
+:root[data-theme] .theme-options label > svg,
+:root[data-theme] .settings-section-title > svg,
+:root[data-theme] .eyebrow,
+:root[data-theme] .answer-heading small,
+:root[data-theme] .favorites-heading span,
+:root[data-theme] .document-manager-header span,
+:root[data-theme] .citation-composer > header span { color: var(--accent); }
+
+:root[data-theme] .workspace-actions > .favorites-button,
+:root[data-theme] .workspace-actions > .upload-button,
+:root[data-theme] .profile-avatar-actions button,
+:root[data-theme] .pdf-preview-actions a,
+:root[data-theme] .pdf-preview-actions button { border-color: var(--border); color: var(--ink); background: var(--surface); }
+:root[data-theme] .workspace-actions > .favorites-button:hover,
+:root[data-theme] .workspace-actions > .upload-button:hover { border-color: var(--accent); color: var(--ink); background: var(--surface-hover); }
+:root[data-theme] .ask-button,
+:root[data-theme] .group-sidebar form button,
+:root[data-theme] .manager-upload-fab,
+:root[data-theme] .manager-check.is-checked,
+:root[data-theme] .manager-list-heading .manager-check.is-checked,
+:root[data-theme] .citation-composer > footer button.primary { border-color: var(--accent); color: var(--accent-contrast); background: var(--accent); }
+:root[data-theme] .ask-button:hover:not(:disabled),
+:root[data-theme] .manager-upload-fab:hover:not(:disabled) { background: var(--accent-dark); }
+:root[data-theme] .scope-action,
+:root[data-theme] .detected-skill,
+:root[data-theme] .notice-success { color: var(--accent-dark); background: var(--accent-soft); }
+
+:root[data-theme] .manager-list-heading { border-color: var(--border); background: color-mix(in srgb, var(--paper) 94%, transparent); }
+:root[data-theme] .manager-document-row,
+:root[data-theme] .manager-document-row:nth-child(odd) { color: var(--ink); background: transparent; }
+:root[data-theme] .manager-document-main,
+:root[data-theme] .manager-group-select select { color: var(--ink); }
+:root[data-theme] .manager-document-main .document-icon,
+:root[data-theme] .document-icon { color: var(--accent); background: var(--surface-muted); }
+:root[data-theme] .manager-check { border-color: var(--border); background: var(--surface); }
+:root[data-theme] .manager-search-toggle:hover,
+:root[data-theme] .manager-search-toggle.is-active,
+:root[data-theme] .row-action:hover,
+:root[data-theme] .row-action.is-active { color: var(--accent); background: var(--accent-soft); }
+
+:root[data-theme] .user-message > div { color: var(--ink); background: var(--surface-muted); }
+:root[data-theme] .answer-panel { color: var(--ink); }
+:root[data-theme] .answer-heading > span { color: var(--accent); background: var(--accent-soft); }
+:root[data-theme] .answer-favorite-button,
+:root[data-theme] .answer-copy-button { color: var(--muted); }
+:root[data-theme] .answer-favorite-button:hover,
+:root[data-theme] .answer-copy-button:hover,
+:root[data-theme] .answer-favorite-button.is-favorite { color: var(--accent); background: var(--accent-soft); }
+:root[data-theme] .source-chip { border-color: var(--border); color: var(--muted); background: var(--surface); }
+
+:root[data-theme] .citation-passage.tone-0 { background: var(--tone-a); }
+:root[data-theme] .citation-passage.tone-1 { background: var(--tone-b); }
+:root[data-theme] .citation-passage.tone-2 { background: var(--tone-c); }
+:root[data-theme] .citation-passage.tone-3 { background: var(--tone-d); }
+:root[data-theme] .citation-menu-trigger { color: var(--muted); }
+:root[data-theme] .citation-menu-trigger:hover,
+:root[data-theme] .citation-menu-trigger[aria-expanded="true"],
+:root[data-theme] .citation-menu button:hover { color: var(--ink); background: var(--surface-hover); }
+:root[data-theme] .citation-menu button { color: var(--ink); }
+
+:root[data-theme] .pdf-page-text-panel { border-color: var(--border); color: var(--ink); background: var(--surface-muted); }
+:root[data-theme] .pdf-page-text-panel article { color: var(--ink); background: var(--surface); }
+:root[data-theme] .pdf-frame-wrap,
+:root[data-theme] .pdf-preview-body { background: var(--app-bg); }
+:root[data-theme] .floating-document-tooltip { border-color: var(--border); color: var(--ink); background: var(--surface); }
+:root[data-theme] .floating-document-tooltip::after { border-color: var(--border); background: var(--surface); }
+:root[data-theme] .document-fab { color: var(--ink); background: var(--surface-muted); }
+:root[data-theme] .document-fab:hover { background: var(--surface-hover); }
+:root[data-theme] .document-fab strong { color: var(--accent); background: var(--accent-soft); }
+
+/* Dark themes use one semantic surface system. Keep legacy light declarations from leaking through. */
+:root[data-theme] { background: var(--app-bg); }
+:root[data-theme] .selected-scope,
+:root[data-theme] .conversation-thread .answer-panel,
+:root[data-theme] .reasoning-trace,
+:root[data-theme] .live-reasoning-region .reasoning-trace,
+:root[data-theme] .answer-progress { border-color: var(--border); color: var(--ink); background: var(--surface-muted); }
+:root[data-theme] .selected-scope { border: 0; background: color-mix(in srgb, var(--surface-muted) 78%, transparent); }
+:root[data-theme] .scope-label { color: var(--muted); }
+:root[data-theme] .scope-label-title > svg,
+:root[data-theme] .scope-label-title strong { color: var(--muted); }
+:root[data-theme] .scope-label-title i { color: var(--muted); background: var(--surface-hover); }
+:root[data-theme] .scope-label button { color: var(--muted); background: transparent; }
+:root[data-theme] .scope-label button:hover { color: var(--ink); background: var(--surface-hover); }
+:root[data-theme] .scope-chip { border: 0; color: var(--ink); background: var(--surface); box-shadow: none; }
+:root[data-theme] .scope-chip:hover { border: 0; color: var(--ink); background: var(--surface-hover); box-shadow: none; }
+:root[data-theme] .composer-dock.is-reply-mode { background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--paper) 94%, transparent) 24%, var(--paper) 58%); }
+:root[data-theme] .settings-heading h2,
+:root[data-theme] .favorites-heading h2,
+:root[data-theme] .modal-heading h2,
+:root[data-theme] .favorites-empty strong,
+:root[data-theme] .favorite-reader > header h3,
+:root[data-theme] .favorite-markdown,
+:root[data-theme] .markdown-content :is(h1,h2,h3,h4),
+:root[data-theme] .markdown-content th,
+:root[data-theme] .reasoning-body li strong,
+:root[data-theme] .duplicate-name strong,
+:root[data-theme] .bulk-delete-preview { color: var(--ink); }
+:root[data-theme] .markdown-content blockquote,
+:root[data-theme] .markdown-content code,
+:root[data-theme] .markdown-content th,
+:root[data-theme] .markdown-content tr:nth-child(even) td,
+:root[data-theme] .mermaid-diagram,
+:root[data-theme] .favorite-pages > button,
+:root[data-theme] .duplicate-name,
+:root[data-theme] .bulk-delete-preview { border-color: var(--border); color: var(--ink); background: var(--surface); }
+:root[data-theme] .markdown-content pre { border-color: var(--border); color: var(--ink); background: var(--app-bg); }
+:root[data-theme] .markdown-content :is(th,td),
+:root[data-theme] .markdown-content h1,
+:root[data-theme] .favorite-reader > header,
+:root[data-theme] .favorite-pages { border-color: var(--border); }
+:root[data-theme] .notice-error { color: #fca5a5; background: rgba(239,68,68,.14); }
+:root[data-theme] .manager-header-search,
+:root[data-theme] .manager-list-search,
+:root[data-theme] .document-manager-toolbar,
+:root[data-theme] .document-manager-toolbar .filter-tabs,
+:root[data-theme] .manager-group-select select,
+:root[data-theme] .slash-skill-menu,
+:root[data-theme] .manager-bulk-move-menu,
+:root[data-theme] .document-hover-card { border-color: var(--border); color: var(--ink); background: var(--surface); }
+:root[data-theme] .document-manager-toolbar .filter-tabs button { color: var(--muted); }
+:root[data-theme] .document-manager-toolbar .filter-tabs button:hover { color: var(--ink); background: var(--surface-hover); }
+:root[data-theme] .document-manager-toolbar .filter-tabs button.is-active { color: var(--ink); background: var(--surface-selected); }
+:root[data-theme] .slash-skill-menu > button,
+:root[data-theme] .manager-bulk-move-menu > button,
+:root[data-theme] .modal-actions button,
+:root[data-theme] .favorite-pages > button { color: var(--muted); }
+:root[data-theme] .slash-skill-menu > button:hover,
+:root[data-theme] .slash-skill-menu > button.is-active,
+:root[data-theme] .manager-bulk-move-menu > button:hover,
+:root[data-theme] .favorite-pages > button:hover { color: var(--ink); background: var(--surface-hover); }
+:root[data-theme] .favorites-tabs button { color: var(--muted); background: transparent; }
+:root[data-theme] .favorites-tabs button:hover { color: var(--ink); background: var(--surface-hover); }
+:root[data-theme] .favorites-tabs button.is-active { color: var(--ink); background: var(--surface-selected); box-shadow: none; }
+:root[data-theme] .favorites-tabs button span { color: var(--muted); background: var(--surface); }
+:root[data-theme] .favorites-list > div > button:first-child,
+:root[data-theme] .favorites-empty,
+:root[data-theme] .favorite-pages > button small,
+:root[data-theme] .scope-label-title i,
+:root[data-theme] .scope-remove-button { color: var(--muted); }
+:root[data-theme] .scope-chip .scope-remove-button,
+:root[data-theme] .reasoning-body li > i { color: var(--muted); background: var(--surface); }
+:root[data-theme] .scope-chip .scope-remove-button:hover { color: var(--ink); background: var(--surface-hover); }
+:root[data-theme] .reasoning-body li:not(:last-child)::after { background: var(--border); }
+:root[data-theme] .ask-button.is-unavailable,
+:root[data-theme] .ask-button.is-unavailable:hover:not(:disabled),
+:root[data-theme] .ask-button:disabled { color: var(--muted); background: var(--surface-hover); }
+:root[data-theme] .composer-model-picker .custom-select.is-compact .custom-select-trigger:hover,
+:root[data-theme] .composer-model-picker .custom-select.is-compact.is-open .custom-select-trigger { color: var(--ink); background: var(--surface-hover); }
+:root[data-theme] .composer-model-picker .custom-select-trigger strong { color: var(--ink); }
+:root[data-theme] .composer-actions .ask-button { color: var(--app-bg); background: var(--ink); }
+:root[data-theme] .composer-actions .ask-button:hover:not(:disabled) { color: var(--app-bg); background: color-mix(in srgb, var(--ink) 86%, var(--muted)); }
+:root[data-theme] .composer-actions .ask-button.is-unavailable,
+:root[data-theme] .composer-actions .ask-button.is-unavailable:hover:not(:disabled),
+:root[data-theme] .composer-actions .ask-button:disabled { color: var(--muted); background: var(--surface-hover); }
+:root[data-theme] .document-item.is-selected,
+:root[data-theme] .conversation-row.is-active { color: var(--ink); background: var(--surface-selected); }
+:root[data-theme] .select-control.is-selected { border-color: var(--accent); color: var(--accent-contrast); background: var(--accent); }
+:root[data-theme] .document-menu,
+:root[data-theme] .conversation-menu { border-color: var(--border); color: var(--ink); background: var(--surface); }
+:root[data-theme] .document-menu button,
+:root[data-theme] .conversation-menu button { color: var(--muted); }
+:root[data-theme] .document-menu button:hover,
+:root[data-theme] .conversation-menu button:hover { color: var(--ink); background: var(--surface-hover); }
+:root[data-theme] .custom-select-menu.is-portal { box-shadow: var(--dialog-shadow); }
+:root[data-theme] .prompt-presets button { color: var(--muted); background: var(--surface); transition: color 140ms ease, background 140ms ease, transform 140ms ease; }
+:root[data-theme] .prompt-presets button:hover,
+:root[data-theme] .prompt-presets button:focus-visible { color: var(--ink); background: var(--surface-hover); transform: translateY(-1px); }
+:root[data-theme] .prompt-presets button:focus-visible { outline-color: var(--accent-soft); }
+:root[data-theme] .composer-support-row .document-fab { border-color: transparent; background: transparent; box-shadow: none; }
+:root[data-theme] .composer-support-row .document-fab:hover,
+:root[data-theme] .composer-support-row .recent-documents-dock.is-open .document-fab { color: var(--ink); background: var(--surface-hover); box-shadow: none; }
+:root[data-theme] .quick-document-section + .quick-document-section { border-color: var(--border); }
+:root[data-theme] .quick-document-section > button { color: var(--muted); background: transparent; }
+:root[data-theme] .quick-document-section > button:hover { color: var(--ink); background: var(--surface-hover); }
+:root[data-theme] .quick-document-section > button.is-selected { color: var(--ink); background: var(--accent-soft); }
+:root[data-theme] .quick-document-section > button small,
+:root[data-theme] .quick-section-label { color: var(--muted); }
+
+/* Keep settings as one continuous workspace instead of three disconnected panels. */
+:root[data-theme] .settings-modal,
+:root[data-theme] .settings-heading,
+:root[data-theme] .settings-layout,
+:root[data-theme] .settings-content { background: var(--surface); }
+:root[data-theme] .settings-nav {
+  border-right: 0;
+  background: color-mix(in srgb, var(--surface-muted) 58%, var(--surface));
+}
+:root[data-theme] .settings-nav button:hover { background: color-mix(in srgb, var(--surface-hover) 72%, transparent); }
+:root[data-theme] .settings-nav button.is-active {
+  color: var(--ink);
+  background: var(--surface-hover);
+  box-shadow: none;
+}
+:root[data-theme] .settings-section { padding: 22px 26px 26px; }
+:root[data-theme] .language-options label,
+:root[data-theme] .theme-options label {
+  border-color: transparent;
+  background: var(--surface-muted);
+  box-shadow: none;
+}
+:root[data-theme] .language-options label:hover,
+:root[data-theme] .theme-options label:hover {
+  border-color: transparent;
+  background: var(--surface-hover);
+}
+:root[data-theme] .language-options label.is-selected,
+:root[data-theme] .theme-options label.is-selected {
+  border-color: transparent;
+  background: var(--surface-selected);
+  box-shadow: none;
+}
+:root[data-theme] .language-options i { border-color: var(--muted); background: transparent; }
+:root[data-theme] .language-options label.is-selected i { border-color: var(--accent); }
+:root[data-theme] .persona-grid i { border-color: var(--muted); background: transparent; }
+:root[data-theme] .persona-grid label.is-selected i { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+:root[data-theme] .default-citation-setting { background: var(--surface-muted); }
+:root[data-theme] .default-citation-setting .custom-select-trigger { background: var(--surface); }
+:root[data-theme] .data-cache-setting { background: var(--surface-muted); }
+:root[data-theme] .data-cache-setting strong { color: var(--ink); }
+:root[data-theme] .data-cache-setting small { color: var(--muted); }
+:root[data-theme] .data-cache-setting > button { color: #fca5a5; background: rgba(239,68,68,.12); }
+:root[data-theme] .data-cache-setting > button:hover { color: #fecaca; background: rgba(239,68,68,.2); }
+:root[data-theme] .cache-clear-list li { color: var(--ink); background: var(--surface-muted); }
+:root[data-theme] .cache-clear-list svg { color: #f87171; }
+:root[data-theme] .cache-clear-preserved { color: var(--muted); }
+:root[data-theme] .cache-clear-preserved svg { color: #6ee7b7; }
 
 @keyframes enter { to { opacity: 1; transform: translateY(0); } }
 @keyframes answer-enter { from { opacity: 0; transform: translateY(13px); } to { opacity: 1; transform: translateY(0); } }

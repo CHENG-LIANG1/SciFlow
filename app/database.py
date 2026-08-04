@@ -25,7 +25,10 @@ PSYCOPG_DATABASE_URL = DATABASE_URL.replace(
     1,
 )
 
-engine = create_engine(DATABASE_URL)
+engine = create_engine(
+    DATABASE_URL,
+    pool_pre_ping=True,
+)
 
 SessionLocal = sessionmaker(
     bind=engine,

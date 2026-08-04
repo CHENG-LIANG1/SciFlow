@@ -1,5 +1,5 @@
 import { modelProviders } from '../config/models'
-import type { Conversation, DocumentOrganizer, FavoriteAnswer, ModelProfile, ProviderProtocol } from '../types'
+import type { CitationFormat, Conversation, DocumentOrganizer, FavoriteAnswer, FavoriteCitation, ModelProfile, ProviderProtocol } from '../types'
 
 export const storageKeys = {
   conversations: 'sciflow-conversations-v2',
@@ -16,8 +16,11 @@ export const storageKeys = {
   profileName: 'sciflow-profile-name-v1',
   profileAvatar: 'sciflow-profile-avatar-v1',
   favoriteAnswers: 'sciflow-favorite-answers-v1',
+  favoriteCitations: 'sciflow-favorite-citations-v1',
+  defaultCitationFormat: 'sciflow-default-citation-format-v1',
   modelProfiles: 'sciflow-model-profiles-v1',
   defaultModelProfile: 'sciflow-default-model-profile-v1',
+  latestHandledDocument: 'sciflow-latest-handled-document-v1',
   sidebarWidth: 'sciflow-sidebar-width-v1',
   favoritesWidth: 'sciflow-favorites-width-v2',
 } as const
@@ -95,6 +98,22 @@ export function loadFavoriteAnswers(): FavoriteAnswer[] {
   } catch {
     return []
   }
+}
+
+export function loadFavoriteCitations(): FavoriteCitation[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(storageKeys.favoriteCitations) ?? '[]') as FavoriteCitation[]
+    return Array.isArray(parsed) ? parsed.filter((citation) => citation?.id && citation?.text && citation?.pageNumber) : []
+  } catch {
+    return []
+  }
+}
+
+export function loadDefaultCitationFormat(): CitationFormat {
+  const stored = localStorage.getItem(storageKeys.defaultCitationFormat)
+  return ['apa7', 'harvard', 'mla9', 'chicago', 'ieee', 'vancouver'].includes(stored ?? '')
+    ? stored as CitationFormat
+    : 'apa7'
 }
 
 const initialConversations = loadConversations()

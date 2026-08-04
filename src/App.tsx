@@ -6,7 +6,11 @@ import { CustomSelect } from './components/ui/CustomSelect'
 import { Icon } from './components/ui/Icon'
 import { PdfPreview } from './features/documents/PdfPreview'
 import { FavoritesDrawer } from './features/favorites/FavoritesDrawer'
+import { CitationComposer } from './features/citations/CitationComposer'
 import { modelProviders } from './config/models'
+import { citationFormatOptions } from './lib/citations'
+import { detectAppLanguage, getAppCopy, languageStorageKey, type AppLanguage } from './i18n'
+import { loadAppTheme, themeOptions, themeStorageKey, type AppTheme } from './theme'
 import {
   acceptedResearchFileTypes,
   detectResearchSkill,
@@ -24,19 +28,23 @@ import {
   createConversation,
   initialAppState,
   loadDocumentOrganizer,
+  loadDefaultCitationFormat,
   loadFavoriteAnswers,
+  loadFavoriteCitations,
   loadPanelWidth,
   storageKeys,
 } from './lib/storage'
 import type {
   Answer,
   AnswerProgress,
+  CitationFormat,
   Conversation,
   ConversationMessage,
   DocumentOrganizer,
+  DetectedCitation,
   DuplicateUpload,
   FavoriteAnswer,
-  FilterMode,
+  FavoriteCitation,
   GroupDeleteMode,
   ModelProfile,
   Notice,
@@ -60,8 +68,11 @@ const {
   profileName: profileNameStorageKey,
   profileAvatar: profileAvatarStorageKey,
   favoriteAnswers: favoriteAnswersStorageKey,
+  favoriteCitations: favoriteCitationsStorageKey,
+  defaultCitationFormat: defaultCitationFormatStorageKey,
   modelProfiles: modelProfilesStorageKey,
   defaultModelProfile: defaultModelProfileStorageKey,
+  latestHandledDocument: latestHandledDocumentStorageKey,
   sidebarWidth: sidebarWidthStorageKey,
   favoritesWidth: favoritesWidthStorageKey,
 } = storageKeys
@@ -103,7 +114,11 @@ function App() {
   const [sidebarWidth, setSidebarWidth] = useState(() => loadPanelWidth(sidebarWidthStorageKey, 340, 260, 480))
   const [favoritesWidth, setFavoritesWidth] = useState(() => loadPanelWidth(favoritesWidthStorageKey, 720, 480, 900))
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [settingsPanel, setSettingsPanel] = useState<SettingsPanel>('model')
+  const [settingsPanel, setSettingsPanel] = useState<SettingsPanel>('general')
+  const [clearDataConfirmOpen, setClearDataConfirmOpen] = useState(false)
+  const [isClearingData, setIsClearingData] = useState(false)
+  const [language, setLanguage] = useState<AppLanguage>(detectAppLanguage)
+  const [theme, setTheme] = useState<AppTheme>(loadAppTheme)
   const [modelProfiles, setModelProfiles] = useState<ModelProfile[]>(initialModelProfiles)
   const [defaultModelProfileId, setDefaultModelProfileId] = useState(initialDefaultModelProfileId)
   const [editingModelProfileId, setEditingModelProfileId] = useState(initialModelProfile.id)
@@ -125,6 +140,9 @@ function App() {
   })
   const [profileAvatar, setProfileAvatar] = useState(() => localStorage.getItem(profileAvatarStorageKey) ?? '')
   const [favoriteAnswers, setFavoriteAnswers] = useState<FavoriteAnswer[]>(loadFavoriteAnswers)
+  const [favoriteCitations, setFavoriteCitations] = useState<FavoriteCitation[]>(loadFavoriteCitations)
+  const [defaultCitationFormat, setDefaultCitationFormat] = useState<CitationFormat>(loadDefaultCitationFormat)
+  const [latestHandledDocumentId, setLatestHandledDocumentId] = useState(() => localStorage.getItem(latestHandledDocumentStorageKey))
   const [favoritesOpen, setFavoritesOpen] = useState(false)
   const [selectedFavoriteId, setSelectedFavoriteId] = useState<string | null>(null)
   const [externalDragActive, setExternalDragActive] = useState(false)
@@ -136,18 +154,19 @@ function App() {
   const [isUploading, setIsUploading] = useState(false)
   const [isAsking, setIsAsking] = useState(false)
   const [askingConversationId, setAskingConversationId] = useState<string | null>(null)
-  const [apiOnline, setApiOnline] = useState(true)
   const [notice, setNotice] = useState<Notice | null>(null)
-  const [filter, setFilter] = useState<FilterMode>('all')
   const [search, setSearch] = useState('')
+  const [managerSearchOpen, setManagerSearchOpen] = useState(false)
   const [editingDocument, setEditingDocument] = useState<ResearchDocument | null>(null)
   const [deletingDocument, setDeletingDocument] = useState<ResearchDocument | null>(null)
   const [previewingDocument, setPreviewingDocument] = useState<ResearchDocument | null>(null)
   const [previewPage, setPreviewPage] = useState(1)
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null)
   const [selectedQuote, setSelectedQuote] = useState<SelectedQuote | null>(null)
+  const [citationComposer, setCitationComposer] = useState<DetectedCitation | null>(null)
   const [duplicateUpload, setDuplicateUpload] = useState<DuplicateUpload | null>(null)
   const [renameValue, setRenameValue] = useState('')
+  const copy = getAppCopy(language)
   const [isMutating, setIsMutating] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const avatarInputRef = useRef<HTMLInputElement>(null)
@@ -164,9 +183,8 @@ function App() {
       if (!response.ok) throw new Error('无法读取文档列表')
       const data = (await response.json()) as ResearchDocument[]
       setDocuments(data)
-      setApiOnline(true)
     } catch {
-      setApiOnline(false)
+      // The empty library state remains available while the backend is offline.
     } finally {
       setIsLoadingDocuments(false)
     }
@@ -255,15 +273,12 @@ function App() {
   useEffect(() => {
     if (documentManagerOpen) return
     setManagerSelectedIds([])
+    setManagerSearchOpen(false)
+    setSearch('')
     setBulkMoveOpen(false)
     setBulkNewGroupName('')
     setBulkDeleteOpen(false)
   }, [documentManagerOpen])
-
-  useEffect(() => {
-    if ((['all', 'completed', 'processing', 'failed'] as string[]).includes(filter)) return
-    setFilter('all')
-  }, [filter])
 
   useEffect(() => {
     if (notice?.tone !== 'success') return
@@ -300,8 +315,27 @@ function App() {
   }, [profileAvatar, profileName])
 
   useEffect(() => {
+    localStorage.setItem(languageStorageKey, language)
+    document.documentElement.lang = language
+  }, [language])
+
+  useEffect(() => {
+    localStorage.setItem(themeStorageKey, theme)
+    document.documentElement.dataset.theme = theme
+    document.documentElement.style.colorScheme = 'dark'
+  }, [theme])
+
+  useEffect(() => {
     localStorage.setItem(favoriteAnswersStorageKey, JSON.stringify(favoriteAnswers))
   }, [favoriteAnswers])
+
+  useEffect(() => {
+    localStorage.setItem(favoriteCitationsStorageKey, JSON.stringify(favoriteCitations))
+  }, [favoriteCitations])
+
+  useEffect(() => {
+    localStorage.setItem(defaultCitationFormatStorageKey, defaultCitationFormat)
+  }, [defaultCitationFormat])
 
   useEffect(() => {
     if (!activeConversationMenuId) return
@@ -348,6 +382,16 @@ function App() {
     () => [...readyDocuments].sort((a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime())[0] ?? null,
     [readyDocuments],
   )
+
+  useEffect(() => {
+    if (!latestReadyDocument || !selectedIds.includes(latestReadyDocument.id)) return
+    setLatestHandledDocumentId(latestReadyDocument.id)
+  }, [latestReadyDocument, selectedIds])
+
+  useEffect(() => {
+    if (latestHandledDocumentId) localStorage.setItem(latestHandledDocumentStorageKey, latestHandledDocumentId)
+    else localStorage.removeItem(latestHandledDocumentStorageKey)
+  }, [latestHandledDocumentId])
 
   const activeConversation = useMemo(
     () => conversations.find((conversation) => conversation.id === activeConversationId) ?? conversations[0],
@@ -489,9 +533,6 @@ function App() {
     return documents
       .filter((document) => {
         if (activeGroup !== '全部' && documentOrganizer.groupById[document.id] !== activeGroup) return false
-        if (filter === 'completed' && document.status !== 'completed') return false
-        if (filter === 'processing' && !['processing', 'pending'].includes(document.status)) return false
-        if (filter === 'failed' && document.status !== 'failed') return false
         return !query || document.title.toLocaleLowerCase().includes(query)
       })
       .sort((a, b) => {
@@ -502,7 +543,7 @@ function App() {
         if (aOrder >= 0 || bOrder >= 0) return (aOrder < 0 ? Number.MAX_SAFE_INTEGER : aOrder) - (bOrder < 0 ? Number.MAX_SAFE_INTEGER : bOrder)
         return a.title.localeCompare(b.title)
       })
-  }, [activeGroup, documentOrganizer, documents, filter, search])
+  }, [activeGroup, documentOrganizer, documents, search])
 
   const pinnedQuickDocuments = useMemo(() => documents.filter((document) => document.pinned).slice(0, 4), [documents])
   const recentQuickDocuments = useMemo(() => documents
@@ -529,7 +570,7 @@ function App() {
   }
 
   function applyPresetPrompt(prompt: string) {
-    setQuestion(prompt)
+    setQuestion(prompt.replace(/\s*\n\s*/g, ''))
     window.requestAnimationFrame(() => questionInputRef.current?.focus())
   }
 
@@ -550,7 +591,7 @@ function App() {
     recentDockCloseTimerRef.current = window.setTimeout(() => {
       setRecentDockOpen(false)
       recentDockCloseTimerRef.current = null
-    }, 180)
+    }, 520)
   }
 
   function beginPanelResize(event: ReactPointerEvent, panel: 'sidebar' | 'favorites') {
@@ -607,6 +648,43 @@ function App() {
     setNotice({ tone: 'success', message: '回答已收藏。' })
   }
 
+  function toggleFavoriteCitation(citation: DetectedCitation, message?: ConversationMessage, questionText = '', conversationTitle = activeConversation.title) {
+    const alreadyFavorite = favoriteCitations.some((favorite) => favorite.id === citation.id)
+    if (alreadyFavorite) {
+      setFavoriteCitations((current) => current.filter((favorite) => favorite.id !== citation.id))
+      setNotice({ tone: 'success', message: '引用已从收藏夹移除。' })
+      return
+    }
+    const favorite: FavoriteCitation = {
+      ...citation,
+      answerId: message?.id,
+      question: questionText || '收藏的引用',
+      conversationTitle,
+      createdAt: Date.now(),
+    }
+    setFavoriteCitations((current) => [favorite, ...current])
+    setNotice({ tone: 'success', message: '引用已收藏。' })
+  }
+
+  async function paraphraseCitation(citation: DetectedCitation) {
+    const response = await fetch('/api/documents/citations/paraphrase', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Model-API-Key': apiKey.trim() },
+      body: JSON.stringify({
+        text: citation.text,
+        document_title: citation.documentTitle,
+        page_number: citation.pageNumber,
+        citation_format: defaultCitationFormat,
+        provider_protocol: providerProtocol,
+        provider_base_url: providerBaseUrl.trim(),
+        model_name: modelName.trim(),
+      }),
+    })
+    const result = (await response.json()) as { paraphrase?: string; detail?: string }
+    if (!response.ok || !result.paraphrase) throw new Error(result.detail || 'AI 改写失败，请检查模型配置。')
+    return result.paraphrase
+  }
+
   function openFavorites() {
     setFavoritesOpen(true)
     setSelectedFavoriteId((current) => current && favoriteAnswers.some((favorite) => favorite.id === current)
@@ -617,6 +695,10 @@ function App() {
   function removeFavorite(favoriteId: string) {
     setFavoriteAnswers((current) => current.filter((favorite) => favorite.id !== favoriteId))
     setSelectedFavoriteId((current) => current === favoriteId ? null : current)
+  }
+
+  function removeFavoriteCitation(citationId: string) {
+    setFavoriteCitations((current) => current.filter((citation) => citation.id !== citationId))
   }
 
   function captureAnswerSelection(event: ReactMouseEvent<HTMLDivElement>) {
@@ -651,6 +733,18 @@ function App() {
     setQuestion((current) => `${current.trimEnd()}${current.trim() ? '\n\n' : ''}${markdownQuote}\n\n`)
     window.getSelection()?.removeAllRanges()
     setSelectedQuote(null)
+    window.requestAnimationFrame(() => {
+      composerDockRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+      questionInputRef.current?.focus()
+    })
+  }
+
+  function addPdfQuoteToQuestion(text: string, document: ResearchDocument, page: number) {
+    const excerpt = text.length > 1200 ? `${text.slice(0, 1200)}…` : text
+    const markdownQuote = excerpt.split('\n').map((line) => `> ${line}`).join('\n')
+    const sourceLine = `> — ${document.title}，第 ${page} 页`
+    setQuestion((current) => `${current.trimEnd()}${current.trim() ? '\n\n' : ''}${markdownQuote}\n${sourceLine}\n\n`)
+    setPreviewingDocument(null)
     window.requestAnimationFrame(() => {
       composerDockRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
       questionInputRef.current?.focus()
@@ -938,13 +1032,12 @@ function App() {
   }
 
   function addManagerSelectionToConversation() {
-    const readySelection = documents
-      .filter((document) => managerSelectedIds.includes(document.id) && document.status === 'completed')
-      .map((document) => document.id)
-    if (readySelection.length === 0) {
-      setNotice({ tone: 'error', message: '选中的文档尚不可提问，处理完成后才能加入会话。' })
+    const selectedDocuments = documents.filter((document) => managerSelectedIds.includes(document.id))
+    if (selectedDocuments.length === 0 || selectedDocuments.some((document) => document.status !== 'completed')) {
+      setNotice({ tone: 'error', message: '只有处理完成的文档可以加入会话，请调整当前选择。' })
       return
     }
+    const readySelection = selectedDocuments.map((document) => document.id)
 
     const newIds = readySelection.filter((id) => !selectedIds.includes(id))
     const availableSlots = Math.max(0, 10 - selectedIds.length)
@@ -1087,6 +1180,48 @@ function App() {
     setActiveConversationMenuId(null)
   }
 
+  async function clearWorkspaceData() {
+    setIsClearingData(true)
+    try {
+      const response = await fetch('/api/documents', { method: 'DELETE' })
+      if (!response.ok) {
+        const result = (await response.json().catch(() => ({}))) as { detail?: string }
+        throw new Error(result.detail ?? copy.settings.clearDataError)
+      }
+
+      const emptyConversation = { ...createConversation(), modelProfileId: activeModelProfileId }
+      setDocuments([])
+      setConversations([emptyConversation])
+      setActiveConversationId(emptyConversation.id)
+      setSelectedIds([])
+      setDocumentOrganizer({ groups: [], groupById: {}, order: [] })
+      setActiveGroup('全部')
+      setManagerSelectedIds([])
+      setFavoriteAnswers([])
+      setFavoriteCitations([])
+      setSelectedFavoriteId(null)
+      setLatestHandledDocumentId(null)
+      setQuestion('')
+      setAnswerProgress(null)
+      setReasoningSteps([])
+      setSelectedQuote(null)
+      setCitationComposer(null)
+      setPreviewingDocument(null)
+      setPreviewTooltip(null)
+      setRecentDockOpen(false)
+      setFavoritesOpen(false)
+      setDocumentManagerOpen(false)
+      setClearDataConfirmOpen(false)
+      setSettingsOpen(false)
+      setNotice({ tone: 'success', message: copy.settings.clearDataSuccess })
+      window.requestAnimationFrame(() => questionInputRef.current?.focus())
+    } catch {
+      setNotice({ tone: 'error', message: copy.settings.clearDataError })
+    } finally {
+      setIsClearingData(false)
+    }
+  }
+
   function moveConversation(sourceId: string, targetId: string) {
     if (sourceId === targetId) return
     setConversations((current) => {
@@ -1138,13 +1273,13 @@ function App() {
       }
       setDocuments((current) => [result.document!, ...current.filter((item) => item.id !== result.document!.id)])
       setDuplicateUpload(null)
-      if (addToConversation && !selectedIds.includes(result.document.id)) {
+      if (addToConversation && result.document.status === 'completed' && !selectedIds.includes(result.document.id)) {
         changeDocumentScope([...selectedIds, result.document.id].slice(0, 10))
         setDocumentManagerOpen(false)
-        setNotice({ tone: 'success', message: `“${result.document.title}”已加入当前会话，处理完成后即可提问。` })
+        setNotice({ tone: 'success', message: `“${result.document.title}”已加入当前会话。` })
       } else {
         setDocumentManagerOpen(true)
-        setNotice({ tone: 'success', message: `“${result.document.title}”已上传，可在列表中查看处理进度。` })
+        setNotice({ tone: 'success', message: `“${result.document.title}”已上传；处理完成后可加入会话。` })
       }
       window.setTimeout(() => void loadDocuments(), 1000)
     } catch (error) {
@@ -1433,16 +1568,16 @@ function App() {
         <div className="brand">
           <span className="brand-mark"><LogoMark /></span>
           <span>SciFlow</span>
-          <button className="new-chat-icon" type="button" onClick={startNewConversation} disabled={isAsking} aria-label="新建会话">
+          <button className="new-chat-icon" type="button" onClick={startNewConversation} disabled={isAsking} aria-label={copy.shell.newConversation}>
             <Icon name="compose" />
           </button>
         </div>
 
         <section className="sidebar-panel is-active">
           <div className="library-heading">
-            <div><span>会话历史</span><strong>{conversations.length}</strong></div>
+            <div><span>{copy.shell.conversationHistory}</span><strong>{conversations.length}</strong></div>
           </div>
-          <nav className="conversation-list" aria-label="会话列表">
+          <nav className="conversation-list" aria-label={copy.shell.conversationList}>
             {[...conversations].sort((a, b) => Number(b.pinned) - Number(a.pinned)).map((conversation) => (
               <div
                 className={`conversation-row ${conversation.id === activeConversationId ? 'is-active' : ''} ${draggingConversationId === conversation.id ? 'is-dragging' : ''}`}
@@ -1454,7 +1589,6 @@ function App() {
                 onDrop={(event) => { event.preventDefault(); moveConversation(event.dataTransfer.getData('text/conversation-id') || draggingConversationId || '', conversation.id); setDraggingConversationId(null) }}
               >
                 <button className="conversation-item" type="button" onClick={() => openConversation(conversation)}>
-                  <span className="conversation-icon"><Icon name="chat" /></span>
                   <span>
                     <strong>{conversation.pinned && <Icon name="pin" />}{conversation.title}</strong>
                     <small>{conversation.documentIds.length} 篇文档 · {Math.floor(conversation.messages.length / 2)} 轮问答</small>
@@ -1493,14 +1627,13 @@ function App() {
             <strong>{profileName.trim() || 'User'}</strong>
           </div>
           <button
-            className={`sidebar-settings ${apiOnline && apiKeyConfigured ? 'is-online' : apiKeyConfigured ? 'is-offline' : 'needs-key'}`}
+            className={`sidebar-settings ${apiKeyConfigured ? '' : 'needs-key'}`}
             type="button"
             onClick={openSettings}
-            aria-label={`打开设置，当前为 ${activeProviderName} ${modelName}`}
-            title="设置"
+            aria-label={`${copy.shell.openSettings} · ${activeProviderName} ${modelName}`}
+            title={copy.shell.settings}
           >
             <Icon name="settings" />
-            <i aria-hidden="true" />
           </button>
         </div>
         <button
@@ -1520,15 +1653,14 @@ function App() {
       <main className="workspace">
         <header className="workspace-header">
           <div>
-            <span className="workspace-kicker">研究工作台</span>
             <strong>{activeConversation.title}</strong>
           </div>
           <div className="workspace-actions">
-            <button className="favorites-button" type="button" onClick={openFavorites} aria-label={`打开收藏夹，共 ${favoriteAnswers.length} 条收藏`}>
-              <Icon name="bookmark" /><span>收藏夹</span>{favoriteAnswers.length > 0 && <strong>{favoriteAnswers.length}</strong>}
+            <button className="favorites-button" type="button" onClick={openFavorites} aria-label={`打开收藏夹，共 ${favoriteAnswers.length + favoriteCitations.length} 条收藏`}>
+              <Icon name="bookmark" /><span>{copy.shell.favorites}</span>{favoriteAnswers.length + favoriteCitations.length > 0 && <strong>{favoriteAnswers.length + favoriteCitations.length}</strong>}
             </button>
             <button className="upload-button" type="button" onClick={() => setDocumentManagerOpen(true)}>
-              <Icon name="document" />管理文档
+              <Icon name="document" />{copy.shell.manageDocuments}
             </button>
           </div>
         </header>
@@ -1560,10 +1692,9 @@ function App() {
                 <Icon name="document" />
                 <strong>已选文档</strong>
                 <i>{selectedIds.length}</i>
-                {activeConversation.messages.length > 0 && <small>本会话</small>}
               </span>
-              {latestReadyDocument && (
-                <button type="button" onClick={() => addDocumentToConversation(latestReadyDocument)} title={latestReadyDocument.title}>加入最近上传的一篇文档</button>
+              {latestReadyDocument && latestReadyDocument.id !== latestHandledDocumentId && !selectedIds.includes(latestReadyDocument.id) && (
+                <button type="button" onClick={() => addDocumentToConversation(latestReadyDocument)} title={latestReadyDocument.title}>加入最近上传的文档</button>
               )}
             </div>
             <div className="scope-documents">
@@ -1597,7 +1728,7 @@ function App() {
               {missingDocumentIds.map((documentId) => (
                 <span className="scope-chip is-missing" key={documentId}><Icon name="document" />已删除或不可用的文档</span>
               ))}
-              {selectedIds.length === 0 && <span className="empty-scope">{paperSearchActive ? '找论文技能不要求先选择本地文档' : '打开右下角最近文档，点击或拖入至少一篇资料'}</span>}
+              {selectedIds.length === 0 && <span className="empty-scope">{paperSearchActive ? '找论文技能不要求先选择本地文档' : '打开输入框上方的最近文档，点击或拖入至少一篇资料'}</span>}
             </div>
           </div>
 
@@ -1635,7 +1766,13 @@ function App() {
                   </div>
                   {message.reasoningSteps && <ReasoningTrace steps={message.reasoningSteps} durationMs={message.reasoningDurationMs} />}
                   <div className="answer-text markdown-content" onMouseUp={captureAnswerSelection}>
-                    <MarkdownContent content={message.content} />
+                    <MarkdownContent
+                      content={message.content}
+                      sources={message.sources}
+                      favoriteCitationIds={favoriteCitations.map((citation) => citation.id)}
+                      onToggleCitation={(citation) => toggleFavoriteCitation(citation, message, previousUserQuestion(activeConversation.messages, messageIndex))}
+                      onGenerateCitation={setCitationComposer}
+                    />
                   </div>
                   {message.sources && message.sources.length > 0 && (
                     <div className="sources">
@@ -1668,15 +1805,46 @@ function App() {
               </button>
             )}
 
-            {scopeReady && apiKeyConfigured && !paperSearchActive && (
-              <div className="prompt-presets" aria-label={selectedIds.length > 1 ? '多文档提示词' : '单文档提示词'}>
-                <div>
-                  {(selectedIds.length > 1 ? multiDocumentPrompts : singleDocumentPrompts).map((preset) => (
-                    <button type="button" key={preset.label} onClick={() => applyPresetPrompt(preset.prompt)}>{preset.label}</button>
-                  ))}
+            <div className="composer-support-row">
+              {scopeReady && apiKeyConfigured && !paperSearchActive && (
+                <div className="prompt-presets" aria-label={selectedIds.length > 1 ? '多文档提示词' : '单文档提示词'}>
+                  <div>
+                    {(selectedIds.length > 1 ? multiDocumentPrompts : singleDocumentPrompts).map((preset) => (
+                      <button type="button" key={preset.label} onClick={() => applyPresetPrompt(preset.prompt)}>{preset.label}</button>
+                    ))}
+                  </div>
                 </div>
+              )}
+
+              <div className={`recent-documents-dock ${recentDockOpen ? 'is-open' : ''}`} onMouseEnter={openRecentDock} onMouseLeave={scheduleRecentDockClose} onFocus={openRecentDock} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) scheduleRecentDockClose() }}>
+                {recentDockOpen && (
+                  <section className="recent-documents-popover" aria-label="最近文档">
+                    {pinnedQuickDocuments.length > 0 && (
+                      <div className="quick-document-section">
+                        <span className="quick-section-label"><Icon name="pin" />置顶文档</span>
+                        {pinnedQuickDocuments.map((document) => (
+                          <button className={selectedIds.includes(document.id) ? 'is-selected' : ''} type="button" key={document.id} onClick={() => toggleDocument(document)} draggable={document.status === 'completed'} onDragStart={(event) => { setDraggingDocumentId(document.id); event.dataTransfer.setData('text/document-id', document.id); event.dataTransfer.effectAllowed = 'copy' }} onDragEnd={() => setDraggingDocumentId(null)} disabled={document.status !== 'completed'}>
+                            <Icon name="document" /><span><strong>{document.title}</strong><small>{statusLabels[document.status] ?? document.status}</small></span><i>{selectedIds.includes(document.id) ? <Icon name="check" /> : <Icon name="plus" />}</i>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <div className="quick-document-section">
+                      <span className="quick-section-label">最近文档</span>
+                      {recentQuickDocuments.map((document) => (
+                        <button className={selectedIds.includes(document.id) ? 'is-selected' : ''} type="button" key={document.id} onClick={() => toggleDocument(document)} draggable={document.status === 'completed'} onDragStart={(event) => { setDraggingDocumentId(document.id); event.dataTransfer.setData('text/document-id', document.id); event.dataTransfer.effectAllowed = 'copy' }} onDragEnd={() => setDraggingDocumentId(null)} disabled={document.status !== 'completed'}>
+                          <Icon name="document" /><span><strong>{document.title}</strong><small>{statusLabels[document.status] ?? document.status}</small></span><i>{selectedIds.includes(document.id) ? <Icon name="check" /> : <Icon name="plus" />}</i>
+                        </button>
+                      ))}
+                    </div>
+                    {pinnedQuickDocuments.length === 0 && recentQuickDocuments.length === 0 && <p>还没有文档。</p>}
+                  </section>
+                )}
+                <button className="document-fab" type="button" onClick={openRecentDock} aria-label="打开最近文档">
+                  <Icon name="document" /><span>{copy.shell.recentDocuments}</span><strong>{pinnedQuickDocuments.length + recentQuickDocuments.length}</strong>
+                </button>
               </div>
-            )}
+            </div>
 
             <form
               className={`question-composer ${activeConversation.messages.length > 0 ? 'is-reply-mode' : ''}`}
@@ -1768,6 +1936,7 @@ function App() {
                       ariaLabel="当前会话模型"
                       menuHeading="模型"
                       compact
+                      inlineMenu
                     />
                   </div>
                   <button className={`ask-button ${!hasSendableQuestion || !composerReady || !apiKeyConfigured ? 'is-unavailable' : ''}`} type="submit" disabled={isAsking} aria-disabled={!hasSendableQuestion || !composerReady || !apiKeyConfigured} aria-label={paperSearchActive ? '检索论文' : activeConversation.messages.length > 0 ? '发送回复' : '提交问题'}>
@@ -1781,58 +1950,10 @@ function App() {
         </section>
       </main>
 
-      <div className={`recent-documents-dock ${recentDockOpen ? 'is-open' : ''}`} onMouseEnter={openRecentDock} onMouseLeave={scheduleRecentDockClose} onFocus={openRecentDock} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setRecentDockOpen(false) }}>
-        {recentDockOpen && (
-          <section className="recent-documents-popover" aria-label="最近文档">
-            {pinnedQuickDocuments.length > 0 && (
-              <div className="quick-document-section">
-                <span className="quick-section-label"><Icon name="pin" />置顶文档</span>
-                {pinnedQuickDocuments.map((document) => (
-                  <button
-                    className={selectedIds.includes(document.id) ? 'is-selected' : ''}
-                    type="button"
-                    key={document.id}
-                    onClick={() => toggleDocument(document)}
-                    draggable={document.status === 'completed'}
-                    onDragStart={(event) => { setDraggingDocumentId(document.id); event.dataTransfer.setData('text/document-id', document.id); event.dataTransfer.effectAllowed = 'copy' }}
-                    onDragEnd={() => setDraggingDocumentId(null)}
-                    disabled={document.status !== 'completed'}
-                  >
-                    <Icon name="document" /><span><strong>{document.title}</strong><small>{statusLabels[document.status] ?? document.status}</small></span><i>{selectedIds.includes(document.id) ? <Icon name="check" /> : <Icon name="plus" />}</i>
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="quick-document-section">
-              <span className="quick-section-label">最近文档</span>
-              {recentQuickDocuments.map((document) => (
-                <button
-                  className={selectedIds.includes(document.id) ? 'is-selected' : ''}
-                  type="button"
-                  key={document.id}
-                  onClick={() => toggleDocument(document)}
-                  draggable={document.status === 'completed'}
-                  onDragStart={(event) => { setDraggingDocumentId(document.id); event.dataTransfer.setData('text/document-id', document.id); event.dataTransfer.effectAllowed = 'copy' }}
-                  onDragEnd={() => setDraggingDocumentId(null)}
-                  disabled={document.status !== 'completed'}
-                >
-                  <Icon name="document" /><span><strong>{document.title}</strong><small>{statusLabels[document.status] ?? document.status}</small></span><i>{selectedIds.includes(document.id) ? <Icon name="check" /> : <Icon name="plus" />}</i>
-                </button>
-              ))}
-            </div>
-            {pinnedQuickDocuments.length === 0 && recentQuickDocuments.length === 0 && <p>还没有文档。</p>}
-          </section>
-        )}
-        <button className="document-fab" type="button" onClick={openRecentDock} aria-label="打开最近文档">
-          <Icon name="document" />
-          <span>最近文档</span>
-          <strong>{pinnedQuickDocuments.length + recentQuickDocuments.length}</strong>
-        </button>
-      </div>
-
       {favoritesOpen && (
         <FavoritesDrawer
           answers={favoriteAnswers}
+          citations={favoriteCitations}
           selected={selectedFavorite}
           width={favoritesWidth}
           onClose={() => setFavoritesOpen(false)}
@@ -1841,73 +1962,127 @@ function App() {
           onStepWidth={(direction) => setFavoritesWidth((width) => direction === 'wider' ? Math.min(900, width + 12) : Math.max(480, width - 12))}
           onSelect={setSelectedFavoriteId}
           onRemove={removeFavorite}
+          onRemoveCitation={removeFavoriteCitation}
+          onToggleCitation={(citation, question, conversationTitle) => toggleFavoriteCitation(citation, undefined, question, conversationTitle)}
+          onGenerateCitation={setCitationComposer}
           onOpenSource={openSourcePage}
+        />
+      )}
+
+      {citationComposer && (
+        <CitationComposer
+          key={citationComposer.id}
+          citation={citationComposer}
+          defaultFormat={defaultCitationFormat}
+          onClose={() => setCitationComposer(null)}
+          onParaphrase={paraphraseCitation}
         />
       )}
 
       {settingsOpen && (
         <div className="modal-backdrop settings-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false) }}>
-          <section className="settings-modal" role="dialog" aria-modal="true" aria-label="SciFlow 设置">
+          <section className="settings-modal" role="dialog" aria-modal="true" aria-label={copy.settings.title}>
             <header className="settings-heading">
-              <div><span>SCIFLOW SETTINGS</span><h2>SciFlow 设置</h2><p>修改会自动保存，仅保存在当前浏览器，不会写入文档数据库。</p></div>
-              <button type="button" onClick={() => setSettingsOpen(false)} aria-label="关闭设置"><Icon name="close" /></button>
+              <div><span>{copy.settings.eyebrow}</span><h2>{copy.settings.title}</h2><p>{copy.settings.description}</p></div>
+              <button type="button" onClick={() => setSettingsOpen(false)} aria-label={copy.settings.close}><Icon name="close" /></button>
             </header>
 
             <div className="settings-layout">
-              <nav className="settings-nav" aria-label="设置分类">
-                <span>设置</span>
+              <nav className="settings-nav" aria-label={copy.settings.category}>
+                <span>{copy.settings.category}</span>
                 <button className={settingsPanel === 'profile' ? 'is-active' : ''} type="button" onClick={() => setSettingsPanel('profile')} aria-current={settingsPanel === 'profile' ? 'page' : undefined}>
-                  <Icon name="profile" /><span><strong>个人资料</strong><small>显示名称与头像</small></span>
+                  <Icon name="profile" /><span><strong>{copy.settings.profile}</strong><small>{copy.settings.profileDescription}</small></span>
+                </button>
+                <button className={settingsPanel === 'general' ? 'is-active' : ''} type="button" onClick={() => setSettingsPanel('general')} aria-current={settingsPanel === 'general' ? 'page' : undefined}>
+                  <Icon name="language" /><span><strong>{copy.settings.general}</strong><small>{copy.settings.generalDescription}</small></span>
                 </button>
                 <button className={settingsPanel === 'model' ? 'is-active' : ''} type="button" onClick={() => setSettingsPanel('model')} aria-current={settingsPanel === 'model' ? 'page' : undefined}>
-                  <Icon name="key" /><span><strong>模型供应商</strong><small>接口、模型与 API Key</small></span>
+                  <Icon name="key" /><span><strong>{copy.settings.model}</strong><small>{copy.settings.modelDescription}</small></span>
                 </button>
                 <button className={settingsPanel === 'persona' ? 'is-active' : ''} type="button" onClick={() => setSettingsPanel('persona')} aria-current={settingsPanel === 'persona' ? 'page' : undefined}>
-                  <Icon name="spark" /><span><strong>科研人设</strong><small>回答角度与表达风格</small></span>
+                  <Icon name="spark" /><span><strong>{copy.settings.persona}</strong><small>{copy.settings.personaDescription}</small></span>
                 </button>
               </nav>
 
               <div className="settings-content">
+              {settingsPanel === 'general' && <section className="settings-section general-settings">
+                <div className="settings-section-title"><Icon name="language" /><div><strong>{copy.settings.language}</strong><small>{copy.settings.languageDescription}</small></div></div>
+                <div className="language-options" role="radiogroup" aria-label={copy.settings.language}>
+                  {([
+                    { value: 'zh-CN' as const, label: copy.settings.chinese, description: copy.settings.chineseDescription },
+                    { value: 'en' as const, label: copy.settings.english, description: copy.settings.englishDescription },
+                  ]).map((option) => (
+                    <label className={language === option.value ? 'is-selected' : ''} key={option.value}>
+                      <input type="radio" name="app-language" value={option.value} checked={language === option.value} onChange={() => setLanguage(option.value)} />
+                      <i aria-hidden="true" />
+                      <span><strong>{option.label}</strong><small>{option.description}</small></span>
+                    </label>
+                  ))}
+                </div>
+                <p className="settings-local-note"><Icon name="check" />{copy.settings.savedLocally}</p>
+                <div className="theme-setting">
+                  <div className="settings-subsection-copy"><strong>{copy.settings.theme}</strong><small>{copy.settings.themeDescription}</small></div>
+                  <div className="theme-options" role="radiogroup" aria-label={copy.settings.theme}>
+                    {themeOptions.map((option) => (
+                      <label className={theme === option.value ? 'is-selected' : ''} key={option.value}>
+                        <input type="radio" name="app-theme" value={option.value} checked={theme === option.value} onChange={() => setTheme(option.value)} />
+                        <span className="theme-swatches" aria-hidden="true">{option.colors.map((color) => <i key={color} style={{ background: color }} />)}</span>
+                        <span><strong>{option.label}</strong><small>{language === 'zh-CN' ? option.descriptionZh : option.descriptionEn}</small></span>
+                        <Icon name="check" />
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div className="default-citation-setting">
+                  <div><strong>{copy.settings.defaultCitationFormat}</strong><small>{copy.settings.defaultCitationFormatDescription}</small></div>
+                  <CustomSelect value={defaultCitationFormat} options={[...citationFormatOptions]} onChange={(value) => setDefaultCitationFormat(value as CitationFormat)} ariaLabel={copy.settings.defaultCitationFormat} compact />
+                </div>
+                <div className="data-cache-setting">
+                  <div><strong>{copy.settings.dataAndCache}</strong><small>{copy.settings.dataAndCacheDescription}</small></div>
+                  <button type="button" onClick={() => setClearDataConfirmOpen(true)}><Icon name="trash" />{copy.settings.clearWorkspaceData}</button>
+                </div>
+              </section>}
+
               {settingsPanel === 'model' && <section className="settings-section model-settings">
-              <div className="settings-section-title"><Icon name="spark" /><div><strong>模型供应商</strong><small>保存多套模型配置，并在每个会话中自由选择。</small></div></div>
+              <div className="settings-section-title"><Icon name="spark" /><div><strong>{copy.settings.model}</strong><small>{copy.settings.modelIntro}</small></div></div>
               <div className="model-profile-manager">
                 <div className="settings-field">
-                  <span>已保存配置</span>
+                  <span>{copy.settings.savedProfiles}</span>
                   <CustomSelect
                     value={editingModelProfileId}
-                    options={modelProfiles.map((profile) => ({ value: profile.id, label: profile.name, description: profile.modelName || '尚未填写模型' }))}
+                    options={modelProfiles.map((profile) => ({ value: profile.id, label: profile.name, description: profile.modelName || copy.settings.noModel }))}
                     onChange={editModelProfile}
-                    ariaLabel="编辑模型配置"
+                    ariaLabel={copy.settings.editProfile}
                     compact
                   />
                 </div>
-                <button type="button" onClick={addModelProfile} aria-label="新增模型配置"><Icon name="plus" /></button>
+                <button type="button" onClick={addModelProfile} aria-label={copy.settings.addProfile}><Icon name="plus" /></button>
                 <button
                   className={profileDeleteArmed ? 'is-armed' : ''}
                   type="button"
                   onClick={deleteEditingModelProfile}
                   disabled={modelProfiles.length <= 1}
-                  aria-label={profileDeleteArmed ? '再次点击确认删除模型配置' : '删除模型配置'}
-                  title={profileDeleteArmed ? '再次点击确认删除' : '删除配置'}
-                ><Icon name="trash" /></button>
+                  aria-label={profileDeleteArmed ? copy.settings.confirmDeleteProfile : copy.settings.deleteProfile}
+                  title={profileDeleteArmed ? copy.settings.deleteAgain : copy.settings.deleteConfiguration}
+                  ><Icon name="trash" /></button>
               </div>
-              {profileDeleteArmed && <p className="profile-delete-hint">再次点击删除图标，确认删除“{draftProfileName || '未命名配置'}”。</p>}
+              {profileDeleteArmed && <p className="profile-delete-hint">{copy.settings.deleteProfileHint} “{draftProfileName || copy.settings.unnamedProfile}”.</p>}
               <label className="settings-field profile-name-field">
-                <span>配置名称</span>
-                <input value={draftProfileName} onChange={(event) => { setDraftProfileName(event.target.value); setProfileDeleteArmed(false) }} placeholder="例如：Claude · 文献综述" aria-label="配置名称" />
+                <span>{copy.settings.configurationName}</span>
+                <input value={draftProfileName} onChange={(event) => { setDraftProfileName(event.target.value); setProfileDeleteArmed(false) }} placeholder={copy.settings.configurationPlaceholder} aria-label={copy.settings.configurationName} />
               </label>
               <div className="settings-field provider-field">
-                <span>供应商预设</span>
+                <span>{copy.settings.providerPreset}</span>
                 <CustomSelect
                   value={draftProviderId}
                   options={modelProviders.map((provider) => ({ value: provider.id, label: provider.name, description: provider.description }))}
                   onChange={chooseModelProvider}
-                  ariaLabel="模型供应商"
+                  ariaLabel={copy.settings.providerLabel}
                 />
               </div>
               <div className="model-config-grid">
                 <div className="settings-field">
-                  <span>接口协议</span>
+                  <span>{copy.settings.protocol}</span>
                   <CustomSelect
                     value={draftProviderProtocol}
                     options={[
@@ -1915,7 +2090,7 @@ function App() {
                       { value: 'anthropic', label: 'Anthropic Messages' },
                     ]}
                     onChange={(value) => setDraftProviderProtocol(value as ProviderProtocol)}
-                    ariaLabel="接口协议"
+                    ariaLabel={copy.settings.protocol}
                     compact
                   />
                 </div>
@@ -1928,24 +2103,24 @@ function App() {
                 <span>Base URL</span>
                 <input value={draftProviderBaseUrl} onChange={(event) => setDraftProviderBaseUrl(event.target.value)} placeholder="https://api.example.com/v1" spellCheck={false} aria-label="Base URL" />
               </label>
-              <div className="settings-section-title credential-title"><Icon name="key" /><div><strong>API Key</strong><small>只保存在当前浏览器，并通过请求头转发给后端。</small></div></div>
+              <div className="settings-section-title credential-title"><Icon name="key" /><div><strong>API Key</strong><small>{copy.settings.apiKeyDescription}</small></div></div>
               <div className="api-key-field">
                 <input
                   type={showApiKey ? 'text' : 'password'}
                   value={draftApiKey}
                   onChange={(event) => setDraftApiKey(event.target.value)}
-                  placeholder={modelProviders.find((provider) => provider.id === draftProviderId)?.keyPlaceholder ?? '输入 API Key'}
+                  placeholder={modelProviders.find((provider) => provider.id === draftProviderId)?.keyPlaceholder ?? copy.settings.apiKeyPlaceholder}
                   autoComplete="off"
                   spellCheck={false}
-                  aria-label="模型 API Key"
+                  aria-label="Model API Key"
                 />
-                <button type="button" onClick={() => setShowApiKey((current) => !current)} aria-label={showApiKey ? '隐藏 API Key' : '显示 API Key'}><Icon name={showApiKey ? 'eyeOff' : 'preview'} /></button>
+                <button type="button" onClick={() => setShowApiKey((current) => !current)} aria-label={showApiKey ? copy.settings.hideApiKey : copy.settings.showApiKey}><Icon name={showApiKey ? 'eyeOff' : 'preview'} /></button>
               </div>
-              <div className="key-security-note"><Icon name="shield" /><span>完整配置用于查询改写、证据重排和最终回答。公共设备使用后请清除 Key。</span></div>
+              <div className="key-security-note"><Icon name="shield" /><span>{copy.settings.securityNote}</span></div>
               </section>}
 
               {settingsPanel === 'persona' && <section className="settings-section persona-settings">
-              <div className="settings-section-title"><Icon name="spark" /><div><strong>科研人设</strong><small>控制分析角度和表达风格，不改变证据约束。</small></div></div>
+              <div className="settings-section-title"><Icon name="spark" /><div><strong>{copy.settings.persona}</strong><small>{copy.settings.personaIntro}</small></div></div>
               <div className="persona-grid">
                 {researchPersonas.map((persona) => (
                   <label className={draftPersonaId === persona.id ? 'is-selected' : ''} key={persona.id}>
@@ -1957,26 +2132,26 @@ function App() {
                 <label className={draftPersonaId === 'custom' ? 'is-selected' : ''}>
                   <input type="radio" name="research-persona" value="custom" checked={draftPersonaId === 'custom'} onChange={() => setDraftPersonaId('custom')} />
                   <i aria-hidden="true" />
-                  <span><strong>自定义人设</strong><small>编写自己的科研分析角色。</small></span>
+                  <span><strong>{copy.settings.customPersona}</strong><small>{copy.settings.customPersonaDescription}</small></span>
                 </label>
               </div>
-              {draftPersonaId === 'custom' && <textarea value={draftCustomPersona} onChange={(event) => setDraftCustomPersona(event.target.value)} maxLength={1200} rows={4} placeholder="例如：你是一名计算社会科学研究员，重点关注因果识别与外部效度……" aria-label="自定义科研人设" />}
+              {draftPersonaId === 'custom' && <textarea value={draftCustomPersona} onChange={(event) => setDraftCustomPersona(event.target.value)} maxLength={1200} rows={4} placeholder={copy.settings.customPersonaPlaceholder} aria-label={copy.settings.customPersona} />}
               </section>}
 
               {settingsPanel === 'profile' && <section className="settings-section profile-settings">
-                <div className="settings-section-title"><Icon name="profile" /><div><strong>个人资料</strong><small>用于在对话中识别你的消息，不会发送给模型供应商。</small></div></div>
+                <div className="settings-section-title"><Icon name="profile" /><div><strong>{copy.settings.profile}</strong><small>{copy.settings.profileIntro}</small></div></div>
                 <div className="profile-avatar-editor">
-                  <button type="button" onClick={() => avatarInputRef.current?.click()} aria-label="更换头像">
-                    {profileAvatar ? <img src={profileAvatar} alt="当前头像" /> : <span>{(profileName.trim()[0] || 'U').toLocaleUpperCase()}</span>}
+                  <button type="button" onClick={() => avatarInputRef.current?.click()} aria-label={copy.settings.changeAvatar}>
+                    {profileAvatar ? <img src={profileAvatar} alt={copy.settings.currentAvatar} /> : <span>{(profileName.trim()[0] || 'U').toLocaleUpperCase()}</span>}
                   </button>
-                  <div className="profile-avatar-copy"><strong>头像</strong><small>JPG、PNG 或 WebP，自动裁剪为正方形</small></div>
-                  <span className="profile-avatar-actions"><button type="button" onClick={() => avatarInputRef.current?.click()}>{profileAvatar ? '更换头像' : '上传头像'}</button>{profileAvatar && <button className="danger" type="button" onClick={() => setProfileAvatar('')}>移除</button>}</span>
+                  <div className="profile-avatar-copy"><strong>{copy.settings.avatar}</strong><small>{copy.settings.avatarDescription}</small></div>
+                  <span className="profile-avatar-actions"><button type="button" onClick={() => avatarInputRef.current?.click()}>{profileAvatar ? copy.settings.changeAvatar : copy.settings.uploadAvatar}</button>{profileAvatar && <button className="danger" type="button" onClick={() => setProfileAvatar('')}>{copy.settings.remove}</button>}</span>
                   <input ref={avatarInputRef} className="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) updateProfileAvatar(file) }} />
                 </div>
                 <label className="settings-field profile-display-name">
-                  <span>显示名称</span>
-                  <input value={profileName} maxLength={30} onChange={(event) => setProfileName(event.target.value)} onBlur={() => { if (!profileName.trim()) setProfileName('User') }} placeholder="输入显示名称" aria-label="显示名称" />
-                  <small>没有上传头像时，将使用名称首字作为默认头像。</small>
+                  <span>{copy.settings.displayName}</span>
+                  <input value={profileName} maxLength={30} onChange={(event) => setProfileName(event.target.value)} onBlur={() => { if (!profileName.trim()) setProfileName('User') }} placeholder={copy.settings.displayNamePlaceholder} aria-label={copy.settings.displayName} />
+                  <small>{copy.settings.displayNameDescription}</small>
                 </label>
               </section>}
               </div>
@@ -1986,28 +2161,37 @@ function App() {
         </div>
       )}
 
+      {clearDataConfirmOpen && (
+        <div className="modal-backdrop cache-clear-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !isClearingData) setClearDataConfirmOpen(false) }}>
+          <div className="modal cache-clear-modal" role="alertdialog" aria-modal="true" aria-labelledby="cache-clear-title">
+            <div className="modal-heading">
+              <div><span>{copy.settings.clearDataEyebrow}</span><h2 id="cache-clear-title">{copy.settings.clearDataTitle}</h2></div>
+              <button type="button" onClick={() => setClearDataConfirmOpen(false)} disabled={isClearingData} aria-label={copy.settings.clearDataCancel}><Icon name="close" /></button>
+            </div>
+            <p className="modal-copy">{copy.settings.clearDataDescription}</p>
+            <ul className="cache-clear-list">
+              <li><Icon name="chat" /><span>{copy.settings.clearDataConversations}</span></li>
+              <li><Icon name="document" /><span>{copy.settings.clearDataDocuments}</span></li>
+              <li><Icon name="bookmark" /><span>{copy.settings.clearDataFavorites}</span></li>
+            </ul>
+            <p className="cache-clear-preserved"><Icon name="shield" />{copy.settings.clearDataPreserved}</p>
+            <div className="modal-actions">
+              <button type="button" onClick={() => setClearDataConfirmOpen(false)} disabled={isClearingData}>{copy.settings.clearDataCancel}</button>
+              <button className="danger-solid" type="button" onClick={() => void clearWorkspaceData()} disabled={isClearingData}>{isClearingData ? copy.settings.clearingData : copy.settings.clearDataConfirm}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {documentManagerOpen && (
         <div className="document-manager-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDocumentManagerOpen(false) }}>
           <section className={`document-manager ${managerSelectedIds.length > 0 ? 'has-bulk-selection' : ''}`} role="dialog" aria-modal="true" aria-label="管理文档">
             <header className="document-manager-header">
               <div><span>DOCUMENT LIBRARY</span><h2>管理文档</h2><p>点击文档加入当前会话，勾选后可批量管理。</p></div>
               <div>
-                <label className="search-field manager-header-search"><Icon name="search" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="搜索文档" aria-label="搜索文档" /></label>
-                <button className="upload-button" type="button" onClick={() => fileInputRef.current?.click()} disabled={isUploading}>
-                  <Icon name="upload" />{isUploading ? '上传中…' : '上传文件'}
-                </button>
                 <button className="icon-button" type="button" onClick={() => setDocumentManagerOpen(false)} aria-label="关闭文档管理"><Icon name="close" /></button>
               </div>
             </header>
-
-            <div className="document-manager-toolbar">
-              <div className="filter-tabs" aria-label="文档筛选">
-                <button className={filter === 'all' ? 'is-active' : ''} type="button" onClick={() => setFilter('all')}>全部 <span>{documents.length}</span></button>
-                <button className={filter === 'completed' ? 'is-active' : ''} type="button" onClick={() => setFilter('completed')}>可提问 <span>{readyDocuments.length}</span></button>
-                <button className={filter === 'processing' ? 'is-active' : ''} type="button" onClick={() => setFilter('processing')}>处理中 <span>{documents.filter((document) => ['processing', 'pending'].includes(document.status)).length}</span></button>
-                <button className={filter === 'failed' ? 'is-active' : ''} type="button" onClick={() => setFilter('failed')}>处理失败 <span>{documents.filter((document) => document.status === 'failed').length}</span></button>
-              </div>
-            </div>
 
             <div className="document-manager-body">
               <aside className="group-sidebar">
@@ -2035,7 +2219,21 @@ function App() {
 
               <div className="manager-document-list" onScroll={() => setPreviewTooltip(null)}>
                 <div className="manager-list-heading">
-                  <div className="manager-heading-copy">
+                  <div className="manager-heading-tools">
+                    <button
+                      className={`manager-search-toggle ${managerSearchOpen || search ? 'is-active' : ''}`}
+                      type="button"
+                      onClick={() => setManagerSearchOpen((current) => !current)}
+                      aria-label={managerSearchOpen ? '收起搜索' : '搜索文档'}
+                      aria-expanded={managerSearchOpen}
+                    ><Icon name="search" /></button>
+                    {managerSearchOpen && (
+                      <label className="manager-list-search">
+                        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="搜索文档" aria-label="搜索文档" autoFocus />
+                        {search && <button type="button" onClick={() => setSearch('')} aria-label="清空搜索"><Icon name="close" /></button>}
+                      </label>
+                    )}
+                    <div className="manager-heading-copy">
                     <button
                       className={`manager-check ${visibleDocuments.length > 0 && visibleDocuments.every((document) => managerSelectedIds.includes(document.id)) ? 'is-checked' : ''}`}
                       type="button"
@@ -2044,6 +2242,7 @@ function App() {
                       aria-label={visibleDocuments.length > 0 && visibleDocuments.every((document) => managerSelectedIds.includes(document.id)) ? '取消选择当前结果' : '选择当前结果'}
                     >{visibleDocuments.length > 0 && visibleDocuments.every((document) => managerSelectedIds.includes(document.id)) && <Icon name="check" />}</button>
                     <span className="manager-heading-label"><strong>{activeGroup}</strong><span>{visibleDocuments.length} 篇当前结果</span></span>
+                    </div>
                   </div>
                 </div>
                 {isLoadingDocuments ? <div className="sidebar-placeholder">正在同步资料库…</div> : visibleDocuments.length === 0 ? <div className="sidebar-placeholder">没有符合条件的文档。</div> : visibleDocuments.map((document) => {
@@ -2072,7 +2271,7 @@ function App() {
                           {document.status === 'processing' && <span className="document-progress"><i style={{ width: `${Math.max(5, document.processing_progress)}%` }} /></span>}
                           {document.status === 'failed' && document.processing_error && <span className="document-error" title={document.processing_error}>{document.processing_error}</span>}
                         </span>
-                        <span className={`scope-action ${selected ? 'is-selected' : ''}`}>{selected ? '已加入' : '加入会话'}</span>
+                        <span className={`scope-action ${selected ? 'is-selected' : ''} ${document.status !== 'completed' ? 'is-unavailable' : ''}`}>{document.status !== 'completed' ? statusLabels[document.status] ?? '不可加入' : selected ? '已加入' : '加入会话'}</span>
                       </button>
                       <span className="select-shell manager-group-select">
                         <select
@@ -2106,6 +2305,9 @@ function App() {
                 })}
               </div>
             </div>
+            <button className="manager-upload-fab" type="button" onClick={() => fileInputRef.current?.click()} disabled={isUploading}>
+              <Icon name="upload" /><span>{isUploading ? '上传中…' : '上传文件'}</span>
+            </button>
             {managerSelectedIds.length > 0 && (
               <div className="manager-bulk-bar" aria-label="已选文档操作">
                 <div className="manager-bulk-count"><span>{managerSelectedIds.length}</span><strong>篇已选</strong></div>
@@ -2128,7 +2330,7 @@ function App() {
                   </div>
                   <i className="manager-bulk-divider" aria-hidden="true" />
                   <button className="manager-bulk-delete" type="button" onClick={() => setBulkDeleteOpen(true)}><Icon name="trash" />删除</button>
-                  <button className="manager-bulk-join" type="button" onClick={addManagerSelectionToConversation} disabled={!documents.some((document) => managerSelectedIds.includes(document.id) && document.status === 'completed')}><Icon name="chat" />加入对话</button>
+                  <button className="manager-bulk-join" type="button" onClick={addManagerSelectionToConversation} disabled={!managerSelectedIds.length || documents.some((document) => managerSelectedIds.includes(document.id) && document.status !== 'completed')} title={documents.some((document) => managerSelectedIds.includes(document.id) && document.status !== 'completed') ? '只有处理完成的文档可以加入会话' : undefined}><Icon name="chat" />加入对话</button>
                   <button className="manager-bulk-clear" type="button" onClick={() => setManagerSelectedIds([])} aria-label="取消选择"><Icon name="close" /></button>
                 </div>
               </div>
@@ -2153,7 +2355,7 @@ function App() {
         </div>
       )}
 
-      {selectedQuote && (
+      {selectedQuote && !settingsOpen && !favoritesOpen && !documentManagerOpen && !previewingDocument && !citationComposer && (
         <button
           className="selection-followup-action"
           type="button"
@@ -2164,7 +2366,7 @@ function App() {
         </button>
       )}
 
-      {previewingDocument && <PdfPreview document={previewingDocument} page={previewPage} onClose={() => setPreviewingDocument(null)} />}
+      {previewingDocument && <PdfPreview document={previewingDocument} page={previewPage} onClose={() => setPreviewingDocument(null)} onAddQuote={(text, page) => addPdfQuoteToQuestion(text, previewingDocument, page)} />}
 
       {duplicateUpload && (
         <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDuplicateUpload(null) }}>

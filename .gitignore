@@ -26,6 +26,7 @@ node_modules/
 
 # Runtime data and generated reports
 storage/uploads/
+app/storage/uploads/
 evals/reports/
 *.log
 *.sqlite3

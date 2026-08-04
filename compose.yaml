@@ -1,12 +1,42 @@
 services:
+  app:
+    build:
+      context: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://sciflow:sciflow@db:5432/sciflow
+      HF_HOME: /var/lib/sciflow/model-cache
+      MOONSHOT_API_KEY: ${MOONSHOT_API_KEY:-}
+      MOONSHOT_BASE_URL: ${MOONSHOT_BASE_URL:-https://api.moonshot.cn/v1}
+      MOONSHOT_MODEL: ${MOONSHOT_MODEL:-kimi-k3}
+      SCIFLOW_MAX_UPLOAD_MB: ${SCIFLOW_MAX_UPLOAD_MB:-100}
+    ports:
+      - "127.0.0.1:${SCIFLOW_PORT:-8000}:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/db-test', timeout=5)"
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+    volumes:
+      - sciflow-uploads:/app/app/storage
+      - sciflow-model-cache:/var/lib/sciflow/model-cache
+
   db:
     image: pgvector/pgvector:pg17
     environment:
       POSTGRES_DB: sciflow
       POSTGRES_USER: sciflow
       POSTGRES_PASSWORD: sciflow
-    ports:
-      - "5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U sciflow -d sciflow"]
       interval: 5s
@@ -14,6 +44,12 @@ services:
       retries: 10
     volumes:
       - sciflow-postgres:/var/lib/postgresql/data
+    restart: unless-stopped
 
 volumes:
   sciflow-postgres:
+    name: sciflow-postgres
+  sciflow-uploads:
+    name: sciflow-uploads
+  sciflow-model-cache:
+    name: sciflow-model-cache

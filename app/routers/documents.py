@@ -1,6 +1,7 @@
 """Document lifecycle, retrieval, and single-document RAG routes."""
 
 from hashlib import sha256
+import os
 from pathlib import Path
 from uuid import uuid4
 
@@ -17,6 +18,38 @@ from app.models import Document, DocumentPage
 from app.schemas.documents import DocumentCreate, DocumentUpdate
 
 router = APIRouter(tags=["documents"])
+
+
+def configured_max_upload_mb() -> int:
+    raw_value = os.getenv("SCIFLOW_MAX_UPLOAD_MB", "100")
+    try:
+        value = int(raw_value)
+    except ValueError:
+        return 100
+    return max(1, value)
+
+
+MAX_UPLOAD_MB = configured_max_upload_mb()
+MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
+
+
+async def read_upload_with_limit(
+    file: UploadFile,
+    max_bytes: int = MAX_UPLOAD_BYTES,
+) -> bytes:
+    if file.size is not None and file.size > max_bytes:
+        raise HTTPException(
+            status_code=413,
+            detail=f"文件不能超过 {MAX_UPLOAD_MB} MB",
+        )
+
+    content = await file.read(max_bytes + 1)
+    if len(content) > max_bytes:
+        raise HTTPException(
+            status_code=413,
+            detail=f"文件不能超过 {MAX_UPLOAD_MB} MB",
+        )
+    return content
 
 def next_duplicate_title(filename: str, existing_titles: set[str]) -> str:
     path = Path(filename)
@@ -71,9 +104,38 @@ async def get_documents(document_status: DocumentStatus | None = None,
 
     return documents
 
+
+@router.delete(
+    "/documents",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def delete_all_documents(db: Session = Depends(get_db)):
+    documents = db.scalars(select(Document)).all()
+    upload_dir = (
+        Path(__file__).resolve().parent.parent
+        / "storage"
+        / "uploads"
+    ).resolve()
+    stored_files: set[Path] = set()
+
+    for document in documents:
+        if document.file_path:
+            stored_file = Path(document.file_path).resolve()
+            if stored_file.is_relative_to(upload_dir):
+                stored_files.add(stored_file)
+        db.delete(document)
+
+    db.commit()
+
+    for stored_file in stored_files:
+        stored_file.unlink(missing_ok=True)
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
 @router.get("/documents/{document_id}/pages")
 async def get_document_pages(
     document_id: str,
+    page_number: int | None = Query(default=None, ge=1),
     db: Session = Depends(get_db),
 ):
     statement = (
@@ -81,6 +143,8 @@ async def get_document_pages(
         .where(DocumentPage.document_id == document_id)
         .order_by(DocumentPage.page_number)
     )
+    if page_number is not None:
+        statement = statement.where(DocumentPage.page_number == page_number)
 
     pages = db.scalars(statement).all()
 
@@ -232,7 +296,7 @@ async def upload_document(
             detail="支持 PDF、PNG/JPG/WebP、TXT/Markdown、CSV 和 JSON 文件",
         )
 
-    content = await file.read()
+    content = await read_upload_with_limit(file)
     if not content:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="文件内容为空")
     try:
