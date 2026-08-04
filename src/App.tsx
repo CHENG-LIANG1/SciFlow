@@ -8,6 +8,7 @@ import { PdfPreview } from './features/documents/PdfPreview'
 import { FavoritesDrawer } from './features/favorites/FavoritesDrawer'
 import { CitationComposer } from './features/citations/CitationComposer'
 import { modelProviders } from './config/models'
+import { createDemoAnswer, demoConversation, demoDocuments, demoMode, demoReasoningSteps, demoSources } from './config/demo'
 import { citationFormatOptions } from './lib/citations'
 import { detectAppLanguage, getAppCopy, languageStorageKey, type AppLanguage } from './i18n'
 import { loadAppTheme, themeOptions, themeStorageKey, type AppTheme } from './theme'
@@ -87,10 +88,10 @@ const {
 } = initialAppState
 
 function App() {
-  const [documents, setDocuments] = useState<ResearchDocument[]>([])
-  const [conversations, setConversations] = useState<Conversation[]>(initialConversations)
-  const [activeConversationId, setActiveConversationId] = useState(initialActiveConversationId)
-  const [selectedIds, setSelectedIds] = useState<string[]>(initialSelectedDocumentIds)
+  const [documents, setDocuments] = useState<ResearchDocument[]>(demoMode ? demoDocuments : [])
+  const [conversations, setConversations] = useState<Conversation[]>(demoMode ? [demoConversation] : initialConversations)
+  const [activeConversationId, setActiveConversationId] = useState(demoMode ? demoConversation.id : initialActiveConversationId)
+  const [selectedIds, setSelectedIds] = useState<string[]>(demoMode ? demoConversation.documentIds : initialSelectedDocumentIds)
   const [documentManagerOpen, setDocumentManagerOpen] = useState(false)
   const [documentOrganizer, setDocumentOrganizer] = useState<DocumentOrganizer>(loadDocumentOrganizer)
   const [activeGroup, setActiveGroup] = useState('全部')
@@ -163,6 +164,7 @@ function App() {
   const [previewPage, setPreviewPage] = useState(1)
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null)
   const [selectedQuote, setSelectedQuote] = useState<SelectedQuote | null>(null)
+  const [quoteContext, setQuoteContext] = useState<string | null>(null)
   const [citationComposer, setCitationComposer] = useState<DetectedCitation | null>(null)
   const [duplicateUpload, setDuplicateUpload] = useState<DuplicateUpload | null>(null)
   const [renameValue, setRenameValue] = useState('')
@@ -178,6 +180,11 @@ function App() {
   const recentDockCloseTimerRef = useRef<number | null>(null)
 
   const loadDocuments = useCallback(async () => {
+    if (demoMode) {
+      setDocuments(demoDocuments)
+      setIsLoadingDocuments(false)
+      return
+    }
     try {
       const response = await fetch('/api/documents?page_size=100')
       if (!response.ok) throw new Error('无法读取文档列表')
@@ -495,7 +502,7 @@ function App() {
   const composerReady = paperSearchActive || scopeReady
   const hasSendableQuestion = explicitSkillInvocation ? Boolean(explicitSkillInvocation.question) : Boolean(question.trim())
   const selectedFavorite = favoriteAnswers.find((favorite) => favorite.id === selectedFavoriteId) ?? favoriteAnswers[0] ?? null
-  const apiKeyConfigured = apiKey.trim().length >= 10 && isValidProviderUrl(providerBaseUrl) && Boolean(modelName.trim())
+  const apiKeyConfigured = demoMode || (apiKey.trim().length >= 10 && isValidProviderUrl(providerBaseUrl) && Boolean(modelName.trim()))
   const activeProviderName = activeModelProfile.name
   const activePersonaPrompt = selectedPersonaId === 'custom'
     ? customPersona.trim()
@@ -667,6 +674,11 @@ function App() {
   }
 
   async function paraphraseCitation(citation: DetectedCitation) {
+    if (demoMode) {
+      return language === 'en'
+        ? `The cited evidence on page ${citation.pageNumber} supports a retrieval-first approach in which claims remain traceable to their source.`
+        : `第 ${citation.pageNumber} 页的证据支持“先检索、再综合”的研究路径，并使结论可以回溯到原始来源。`
+    }
     const response = await fetch('/api/documents/citations/paraphrase', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Model-API-Key': apiKey.trim() },
@@ -718,7 +730,7 @@ function App() {
       return
     }
     const rect = range.getBoundingClientRect()
-    const actionWidth = 124
+    const actionWidth = 30
     setSelectedQuote({
       text,
       left: Math.max(12, Math.min(window.innerWidth - actionWidth - 12, rect.left + rect.width / 2 - actionWidth / 2)),
@@ -729,8 +741,7 @@ function App() {
   function addSelectedQuoteToQuestion() {
     if (!selectedQuote) return
     const excerpt = selectedQuote.text.length > 1200 ? `${selectedQuote.text.slice(0, 1200)}…` : selectedQuote.text
-    const markdownQuote = excerpt.split('\n').map((line) => `> ${line}`).join('\n')
-    setQuestion((current) => `${current.trimEnd()}${current.trim() ? '\n\n' : ''}${markdownQuote}\n\n`)
+    setQuoteContext(excerpt)
     window.getSelection()?.removeAllRanges()
     setSelectedQuote(null)
     window.requestAnimationFrame(() => {
@@ -741,9 +752,7 @@ function App() {
 
   function addPdfQuoteToQuestion(text: string, document: ResearchDocument, page: number) {
     const excerpt = text.length > 1200 ? `${text.slice(0, 1200)}…` : text
-    const markdownQuote = excerpt.split('\n').map((line) => `> ${line}`).join('\n')
-    const sourceLine = `> — ${document.title}，第 ${page} 页`
-    setQuestion((current) => `${current.trimEnd()}${current.trim() ? '\n\n' : ''}${markdownQuote}\n${sourceLine}\n\n`)
+    setQuoteContext(`${excerpt}\n— ${document.title}，第 ${page} 页`)
     setPreviewingDocument(null)
     window.requestAnimationFrame(() => {
       composerDockRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
@@ -755,7 +764,7 @@ function App() {
     const sourceDocument = documents.find((document) => document.id === source.document_id)
       ?? documents.find((document) => document.title === source.document_title)
     if (!sourceDocument?.file_path) {
-      setNotice({ tone: 'error', message: '引用文档已删除或暂时无法预览。' })
+      setNotice({ tone: demoMode ? 'success' : 'error', message: demoMode ? '展示版保留了引用与页码；原文 PDF 预览请在本地版体验。' : '引用文档已删除或暂时无法预览。' })
       return
     }
     setPreviewPage(Math.max(1, source.page_number || 1))
@@ -764,7 +773,7 @@ function App() {
 
   function openDocumentPreview(document: ResearchDocument, page = 1) {
     if (!document.file_path) {
-      setNotice({ tone: 'error', message: '文档文件暂时无法预览。' })
+      setNotice({ tone: demoMode ? 'success' : 'error', message: demoMode ? '这是预置的示例文档；上传和原文预览功能请在本地版体验。' : '文档文件暂时无法预览。' })
       return
     }
     setPreviewPage(Math.max(1, page))
@@ -905,6 +914,7 @@ function App() {
     setActiveConversationId(conversation.id)
     setSelectedIds([])
     setQuestion('')
+    setQuoteContext(null)
     setAnswerProgress(null)
     setNotice(null)
   }
@@ -914,6 +924,7 @@ function App() {
     setActiveConversationId(conversation.id)
     setSelectedIds(conversation.documentIds)
     setQuestion('')
+    setQuoteContext(null)
     setAnswerProgress(null)
     setNotice(null)
     setConversations((current) => current.map((item) => item.id === conversation.id ? { ...item, unread: false } : item))
@@ -1076,6 +1087,21 @@ function App() {
       return
     }
 
+    if (demoMode) {
+      const deletedIds = groupDocuments.map((document) => document.id)
+      setDocuments((current) => current.filter((document) => !deletedIds.includes(document.id)))
+      setSelectedIds((current) => current.filter((id) => !deletedIds.includes(id)))
+      setDocumentOrganizer((current) => ({
+        ...current,
+        groups: current.groups.filter((item) => item !== group),
+        order: current.order.filter((id) => !deletedIds.includes(id)),
+        groupById: Object.fromEntries(Object.entries(current.groupById).filter(([id]) => !deletedIds.includes(id))),
+      }))
+      setGroupToDelete(null)
+      setNotice({ tone: 'success', message: '已在当前 Demo 会话中移除该分组及文档；刷新页面即可恢复。' })
+      return
+    }
+
     setIsMutating(true)
     try {
       const results = await Promise.allSettled(groupDocuments.map(async (document) => {
@@ -1155,6 +1181,7 @@ function App() {
       setActiveConversationId(emptyConversation.id)
       setSelectedIds([])
       setQuestion('')
+      setQuoteContext(null)
       setAnswerProgress(null)
       setReasoningSteps([])
       setDeletingConversation(null)
@@ -1174,6 +1201,7 @@ function App() {
       setActiveConversationId(next.id)
       setSelectedIds(next.documentIds)
       setQuestion('')
+      setQuoteContext(null)
       setAnswerProgress(null)
     }
     setDeletingConversation(null)
@@ -1183,6 +1211,21 @@ function App() {
   async function clearWorkspaceData() {
     setIsClearingData(true)
     try {
+      if (demoMode) {
+        setDocuments(demoDocuments)
+        setConversations([demoConversation])
+        setActiveConversationId(demoConversation.id)
+        setSelectedIds(demoConversation.documentIds)
+        setDocumentOrganizer({ groups: [], groupById: {}, order: [] })
+        setFavoriteAnswers([])
+        setFavoriteCitations([])
+        setQuestion('')
+        setQuoteContext(null)
+        setClearDataConfirmOpen(false)
+        setSettingsOpen(false)
+        setNotice({ tone: 'success', message: 'Demo 数据已恢复为初始状态。' })
+        return
+      }
       const response = await fetch('/api/documents', { method: 'DELETE' })
       if (!response.ok) {
         const result = (await response.json().catch(() => ({}))) as { detail?: string }
@@ -1202,6 +1245,7 @@ function App() {
       setSelectedFavoriteId(null)
       setLatestHandledDocumentId(null)
       setQuestion('')
+      setQuoteContext(null)
       setAnswerProgress(null)
       setReasoningSteps([])
       setSelectedQuote(null)
@@ -1238,6 +1282,12 @@ function App() {
   async function uploadDocument(file: File, allowDuplicate = false, addToConversation = false) {
     if (!isSupportedResearchFile(file)) {
       setNotice({ tone: 'error', message: '请选择 PDF、图片、TXT/Markdown、CSV 或 JSON 文件。' })
+      return
+    }
+
+    if (demoMode) {
+      setNotice({ tone: 'success', message: '公开展示版不会上传文件。下载本地版后，文件只会保存在你自己的电脑上。' })
+      if (fileInputRef.current) fileInputRef.current.value = ''
       return
     }
 
@@ -1291,6 +1341,11 @@ function App() {
   }
 
   async function updateDocument(documentId: string, payload: { title?: string; pinned?: boolean }) {
+    if (demoMode) {
+      setDocuments((current) => current.map((document) => document.id === documentId ? { ...document, ...payload } : document))
+      setNotice({ tone: 'success', message: '已在当前 Demo 会话中更新；刷新页面即可恢复。' })
+      return true
+    }
     setIsMutating(true)
     try {
       const response = await fetch(`/api/documents/${documentId}`, {
@@ -1311,6 +1366,13 @@ function App() {
   }
 
   async function deleteDocument(document: ResearchDocument) {
+    if (demoMode) {
+      setDocuments((current) => current.filter((item) => item.id !== document.id))
+      setSelectedIds((current) => current.filter((id) => id !== document.id))
+      setDeletingDocument(null)
+      setNotice({ tone: 'success', message: '已在当前 Demo 会话中移除文档；刷新页面即可恢复。' })
+      return
+    }
     setIsMutating(true)
     try {
       const response = await fetch(`/api/documents/${document.id}`, { method: 'DELETE' })
@@ -1335,6 +1397,16 @@ function App() {
     const selectedDocuments = documents.filter((document) => managerSelectedIds.includes(document.id))
     if (selectedDocuments.length === 0) {
       setBulkDeleteOpen(false)
+      return
+    }
+
+    if (demoMode) {
+      const deletedIds = selectedDocuments.map((document) => document.id)
+      setDocuments((current) => current.filter((document) => !deletedIds.includes(document.id)))
+      setSelectedIds((current) => current.filter((id) => !deletedIds.includes(id)))
+      setManagerSelectedIds([])
+      setBulkDeleteOpen(false)
+      setNotice({ tone: 'success', message: `已在当前 Demo 会话中移除 ${deletedIds.length} 篇文档；刷新页面即可恢复。` })
       return
     }
 
@@ -1377,6 +1449,7 @@ function App() {
 
   async function askQuestion() {
     const rawQuestion = question.trim()
+    const attachedQuote = quoteContext?.trim() ?? ''
     const invocation = parseSkillInvocation(rawQuestion)
     const resolvedSkill = invocation?.skill ?? detectResearchSkill(rawQuestion)
     const cleanQuestion = invocation ? invocation.question : rawQuestion
@@ -1424,6 +1497,7 @@ function App() {
       ? { ...conversation, title: cleanQuestion.length > 28 ? `${cleanQuestion.slice(0, 28)}…` : cleanQuestion }
       : conversation))
     setQuestion('')
+    setQuoteContext(null)
     setIsAsking(true)
     setAskingConversationId(conversationId)
     setNotice(null)
@@ -1431,6 +1505,34 @@ function App() {
     setReasoningSteps(currentReasoningSteps)
 
     try {
+      if (demoMode) {
+        const retrievalStep: ReasoningStep = { ...demoReasoningSteps[0], progress: 48 }
+        currentReasoningSteps = [retrievalStep]
+        setAnswerProgress({ stage: 'retrieval', progress: 48, message: retrievalStep.detail })
+        setReasoningSteps(currentReasoningSteps)
+        await new Promise((resolve) => window.setTimeout(resolve, 520))
+
+        const synthesisStep: ReasoningStep = { ...demoReasoningSteps[2], progress: 82 }
+        currentReasoningSteps = [...currentReasoningSteps, synthesisStep]
+        setAnswerProgress({ stage: 'generation', progress: 82, message: synthesisStep.detail })
+        setReasoningSteps(currentReasoningSteps)
+        await new Promise((resolve) => window.setTimeout(resolve, 620))
+
+        const assistantMessage: ConversationMessage = {
+          id: crypto.randomUUID(),
+          role: 'assistant',
+          content: createDemoAnswer(cleanQuestion, language),
+          sources: demoSources,
+          reasoningSteps: demoReasoningSteps,
+          reasoningDurationMs: Date.now() - reasoningStartedAt,
+          createdAt: Date.now(),
+        }
+        appendMessage(conversationId, assistantMessage)
+        setAnswerProgress(null)
+        setReasoningSteps([])
+        return
+      }
+
       if (usePaperSearch) {
         const searchStep: ReasoningStep = {
           stage: 'retrieval',
@@ -1465,9 +1567,12 @@ function App() {
         return
       }
 
-      const skillQuestion = resolvedSkill.instruction
-        ? `${resolvedSkill.instruction}\n\n用户问题：${cleanQuestion}`
+      const contextualQuestion = attachedQuote
+        ? `所选文本：\n${attachedQuote}\n\n用户问题：${cleanQuestion}`
         : cleanQuestion
+      const skillQuestion = resolvedSkill.instruction
+        ? `${resolvedSkill.instruction}\n\n${contextualQuestion}`
+        : contextualQuestion
       const response = await fetch('/api/documents/ask-multiple/stream', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Model-API-Key': apiKey.trim() },
@@ -1654,8 +1759,10 @@ function App() {
         <header className="workspace-header">
           <div>
             <strong>{activeConversation.title}</strong>
+            {demoMode && <span className="demo-mode-badge">LIVE DEMO · SIMULATED DATA</span>}
           </div>
           <div className="workspace-actions">
+            {demoMode && <a className="local-edition-link" href="https://github.com/CHENG-LIANG1/SciFlow" target="_blank" rel="noreferrer">获取本地版</a>}
             <button className="favorites-button" type="button" onClick={openFavorites} aria-label={`打开收藏夹，共 ${favoriteAnswers.length + favoriteCitations.length} 条收藏`}>
               <Icon name="bookmark" /><span>{copy.shell.favorites}</span>{favoriteAnswers.length + favoriteCitations.length > 0 && <strong>{favoriteAnswers.length + favoriteCitations.length}</strong>}
             </button>
@@ -1846,6 +1953,14 @@ function App() {
               </div>
             </div>
 
+            {quoteContext && (
+              <aside className="selection-context-card" aria-label="所选文本引用">
+                <span>1.</span>
+                <div><small>所选文本：</small><strong>{quoteContext}</strong></div>
+                <button type="button" onClick={() => setQuoteContext(null)} aria-label="移除所选文本"><Icon name="close" /></button>
+              </aside>
+            )}
+
             <form
               className={`question-composer ${activeConversation.messages.length > 0 ? 'is-reply-mode' : ''}`}
               onClick={(event) => {
@@ -1919,6 +2034,11 @@ function App() {
               </div>
               <div className="composer-footer">
                 <div className="composer-footer-left">
+                  {quoteContext && (
+                    <button className="selection-context-chip" type="button" onClick={() => setQuoteContext(null)} aria-label="移除 1 条引用">
+                      <Icon name="chat" /><span>1 条引用</span><Icon name="close" />
+                    </button>
+                  )}
                   {activeResearchSkill.id !== 'general' && !slashSkillMatch && (
                     <div className="detected-skill" title={activeResearchSkill.description}><Icon name="spark" /><span>使用 {activeResearchSkill.name}</span></div>
                   )}
@@ -2362,7 +2482,7 @@ function App() {
           style={{ left: selectedQuote.left, top: selectedQuote.top }}
           onClick={addSelectedQuoteToQuestion}
         >
-          <Icon name="chat" />添加到追问
+          <span>1</span>
         </button>
       )}
 

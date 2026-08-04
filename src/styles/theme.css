@@ -563,6 +563,7 @@ body, .app-shell, .workspace { background: var(--paper); }
 :root[data-theme] .favorite-reader > header p { color: var(--muted); }
 
 :root[data-theme] .question-composer,
+:root[data-theme] .selection-context-card,
 :root[data-theme] .scope-chip,
 :root[data-theme] .prompt-presets button,
 :root[data-theme] .source-chip,
@@ -645,6 +646,11 @@ body, .app-shell, .workspace { background: var(--paper); }
 :root[data-theme] .pdf-preview-actions button { border-color: var(--border); color: var(--ink); background: var(--surface); }
 :root[data-theme] .workspace-actions > .favorites-button:hover,
 :root[data-theme] .workspace-actions > .upload-button:hover { border-color: var(--accent); color: var(--ink); background: var(--surface-hover); }
+:root[data-theme] .workspace-actions > .favorites-button > strong {
+  color: var(--accent-contrast);
+  background: var(--accent);
+  font-weight: 750;
+}
 :root[data-theme] .ask-button,
 :root[data-theme] .group-sidebar form button,
 :root[data-theme] .manager-upload-fab,
@@ -796,6 +802,14 @@ body, .app-shell, .workspace { background: var(--paper); }
 :root[data-theme] .conversation-menu button:hover { color: var(--ink); background: var(--surface-hover); }
 :root[data-theme] .custom-select-menu.is-portal { box-shadow: var(--dialog-shadow); }
 :root[data-theme] .prompt-presets button { color: var(--muted); background: var(--surface); transition: color 140ms ease, background 140ms ease, transform 140ms ease; }
+:root[data-theme] .selection-context-card { color: var(--ink); background: var(--surface-muted); box-shadow: var(--shadow-sm); }
+:root[data-theme] .selection-context-card small,
+:root[data-theme] .selection-context-card > span { color: var(--muted); }
+:root[data-theme] .selection-context-card strong { color: var(--ink); }
+:root[data-theme] .selection-context-card > button { color: var(--muted); }
+:root[data-theme] .selection-context-card > button:hover { color: var(--ink); background: var(--surface-hover); }
+:root[data-theme] .selection-context-chip { border-color: var(--border); color: var(--muted); background: transparent; }
+:root[data-theme] .selection-context-chip:hover { color: var(--ink); background: var(--surface-hover); }
 :root[data-theme] .prompt-presets button:hover,
 :root[data-theme] .prompt-presets button:focus-visible { color: var(--ink); background: var(--surface-hover); transform: translateY(-1px); }
 :root[data-theme] .prompt-presets button:focus-visible { outline-color: var(--accent-soft); }
@@ -808,6 +822,20 @@ body, .app-shell, .workspace { background: var(--paper); }
 :root[data-theme] .quick-document-section > button.is-selected { color: var(--ink); background: var(--accent-soft); }
 :root[data-theme] .quick-document-section > button small,
 :root[data-theme] .quick-section-label { color: var(--muted); }
+
+/* Keep secondary overlays on the same dark surface system. */
+:root[data-theme] .favorite-reader > header {
+  border: 0;
+  color: var(--ink);
+  background: var(--surface-muted);
+}
+:root[data-theme] .quick-document-section + .quick-document-section {
+  border-color: var(--border);
+  background: transparent;
+}
+:root[data-theme] .reasoning-body li > i {
+  background: transparent;
+}
 
 /* Keep settings as one continuous workspace instead of three disconnected panels. */
 :root[data-theme] .settings-modal,
@@ -873,4 +901,5 @@ body, .app-shell, .workspace { background: var(--paper); }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes drop-pulse { 50% { transform: translateY(-4px); } }
 @keyframes selection-action-enter { from { opacity: 0; transform: translateY(4px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes selection-context-enter { from { opacity: 0; transform: translateY(5px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes slash-menu-enter { from { opacity: 0; transform: translateY(5px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }

@@ -2,144 +2,65 @@
 
 [English](README.md) | [中文](README.zh-CN.md)
 
-SciFlow is a local research document workspace. The React frontend and FastAPI backend are packaged in one application image, while PostgreSQL/pgvector, uploaded files, and the embedding model cache are kept in local Docker volumes. The application has no account system and does not upload documents to a SciFlow server.
+> **[Try the SciFlow Online Demo →](https://sciflow-demo.vercel.app)**
+>
+> Explore the interface instantly with simulated research data—no installation or file upload required.
 
-## One-command local startup
+## Start SciFlow locally
 
-### Requirements
+Install and start Docker Desktop, then use the launcher for your platform:
 
-- Docker Desktop with Docker Compose
-- At least 4 GB of memory allocated to Docker is recommended
-- Internet access for the first image build and first embedding-model download
+| macOS | Windows | Linux |
+| --- | --- | --- |
+| Double-click `start-local-en.command` | Double-click `start-local-en.bat` | Run `./start-local-en.sh` |
 
-### macOS / Linux
+Open <http://127.0.0.1:8000> when startup completes. Your documents and application data stay on your own computer.
 
-```bash
-./start-local.sh
-```
+SciFlow is a local research document workspace. The React frontend and FastAPI backend are packaged as one local application, while PostgreSQL/pgvector, uploaded files, and the embedding-model cache remain in local Docker volumes. The application has no account system.
 
-On macOS, `start-local.command` can also be opened directly from Finder.
+## English documentation
 
-### Windows
+- [User guide](docs/en/USER_GUIDE.md): requirements, one-click startup, model configuration, backups, and troubleshooting.
+- [Developer guide](docs/en/DEVELOPER_GUIDE.md): source development, migrations, API conventions, tests, and packaging.
 
-Double-click `start-local.bat`, or run:
+中文文档：
 
-```bat
-start-local.bat
-```
+- [普通用户使用教程](docs/zh-CN/USER_GUIDE.md)
+- [开发者二次开发教程](docs/zh-CN/DEVELOPER_GUIDE.md)
 
-You can also start it directly with Compose:
+## More startup options
 
-```bash
-docker compose up -d --build --wait
-```
+Install and start Docker Desktop first.
+
+| Platform | English startup | English stop |
+| --- | --- | --- |
+| macOS | Double-click `start-local-en.command` | Double-click `stop-local-en.command` |
+| Windows | Double-click `start-local-en.bat` | Double-click `stop-local-en.bat` |
+| Linux | `./start-local-en.sh` | `./stop-local-en.sh` |
 
 Open <http://127.0.0.1:8000> after startup.
 
-- App: <http://127.0.0.1:8000>
-- API docs: <http://127.0.0.1:8000/docs>
-- Database check: <http://127.0.0.1:8000/api/db-test>
-
-The first build installs the Python, PyTorch, and frontend dependencies, so it takes longer than later starts. Subsequent starts reuse the image and embedding-model cache.
-
-## Stop the application
+The generic commands remain available and select Chinese or English from the system locale:
 
 ```bash
+./start-local.sh
 ./stop-local.sh
 ```
 
-On Windows, run `stop-local.bat`. Stopping the application preserves documents, database records, and the model cache.
-
-## Local data
-
-Docker creates three persistent volumes on the user's computer:
-
-| Data | Docker volume | Purpose |
-| --- | --- | --- |
-| PostgreSQL | `sciflow-postgres` | Document metadata, pages, chunks, and vectors |
-| Uploads | `sciflow-uploads` | Source PDFs and normalized files |
-| Model cache | `sciflow-model-cache` | Hugging Face embedding model |
-
-Conversations, favorites, UI settings, and model API keys remain in the current browser's local storage. Clearing site data removes those browser-side settings but does not delete documents stored in Docker.
-
-The service binds only to `127.0.0.1`, so it is not exposed to the LAN or internet by default. This is a single-machine, single-user package with no registration or login.
-
-Documents and database records always stay on the local machine. When a cloud model is configured, the question and retrieved document passages are still sent to that model provider. For fully local operation, configure a local OpenAI-compatible model endpoint and use `http://host.docker.internal:PORT/v1` as its Base URL.
-
-## Configure a model
-
-Open Settings in the lower-left corner and configure the API key, protocol, Base URL, and Model Name. The key stays in browser storage and is sent only to the local backend with model requests. Never commit real credentials in `.env`.
-
-## Useful commands
+You can also use Docker Compose directly:
 
 ```bash
-# Follow backend logs
-docker compose logs -f app
-
-# Rebuild and start
 docker compose up -d --build --wait
-
-# Use another local port
-SCIFLOW_PORT=8080 ./start-local.sh
-
-# Back up PostgreSQL
-docker compose exec -T db pg_dump -U sciflow sciflow > sciflow-database.sql
-
-# Back up uploaded files
-docker compose run --rm --no-deps -v "$PWD:/backup" app \
-  sh -c 'tar -czf /backup/sciflow-files.tar.gz -C /app/app/storage .'
 ```
 
-Uploads are limited to 100 MB per file by default. To change the limit, add the following to `.env` in the repository root:
+## Data and privacy
 
-```env
-SCIFLOW_MAX_UPLOAD_MB=200
-```
+- Documents, database records, and vectors remain in persistent Docker volumes on the user's computer.
+- Conversations, favorites, UI settings, and model API keys remain in the current browser.
+- The service binds only to `127.0.0.1` and is not exposed to the LAN or internet by default.
+- When using a cloud model, questions and retrieved passages are sent to the configured model provider.
 
-To permanently erase all local data:
-
-```bash
-docker compose down -v
-```
-
-This cannot be undone. Use `docker compose down` for a normal stop.
-
-## Development mode
-
-Node.js and Python are needed on the host only when changing source code. Start the development database with its local port override:
-
-```bash
-docker compose -f compose.yaml -f compose.dev.yaml up -d --wait db
-
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-alembic upgrade head
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-In another terminal:
-
-```bash
-npm install
-npm run dev
-```
-
-Open <http://127.0.0.1:5173>. Vite proxies `/api/*` to the local FastAPI process.
-
-## Main endpoints
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `GET` | `/api/db-test` | Check PostgreSQL |
-| `GET/POST` | `/api/documents` | List or create documents |
-| `POST` | `/api/documents/upload` | Upload and process a document |
-| `GET/PATCH/DELETE` | `/api/documents/{id}` | Read, update, or delete a document |
-| `GET` | `/api/documents/{id}/file` | Preview the source PDF |
-| `POST` | `/api/documents/ask-multiple/stream` | Stream a multi-document answer |
-| `POST` | `/api/research/papers/search` | Search papers |
-
-The historical root API paths remain available for existing scripts and tests. Use Swagger for authoritative schemas.
+See the [User guide](docs/en/USER_GUIDE.md) for complete instructions, backups, and fully local model configuration.
 
 ## Repository layout
 
@@ -148,19 +69,12 @@ SciFlow/
 ├── src/                  # React frontend
 ├── app/                  # FastAPI backend
 ├── alembic/              # Database migrations
-├── tests/                # Backend tests
+├── tests/                # Automated tests
+├── docs/zh-CN/           # Chinese user and developer guides
+├── docs/en/              # English user and developer guides
 ├── Dockerfile            # Multi-stage frontend/backend image
 ├── compose.yaml          # Complete local application
 ├── compose.dev.yaml      # Development database port override
-├── start-local.*         # One-command startup scripts
-└── stop-local.*          # Stop scripts
+├── start-local-*         # Bilingual cross-platform startup entry points
+└── stop-local-*          # Bilingual cross-platform stop entry points
 ```
-
-## Troubleshooting
-
-- First build is slow: Docker must download base images and install PyTorch, Python, and Node dependencies.
-- Documents remain processing: run `docker compose logs -f app` and check Hugging Face access.
-- The app was stopped during processing: the task is marked failed on the next start; delete that document and upload it again.
-- Port 8000 is occupied: run `SCIFLOW_PORT=8080 ./start-local.sh`.
-- Sending is unavailable: configure a model and add at least one completed document to the conversation.
-- A service is unhealthy: inspect `docker compose ps` and `docker compose logs app db`.

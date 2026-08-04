@@ -13,7 +13,7 @@
   .manager-document-row { grid-template-columns: 20px 20px minmax(220px, 1fr) 90px repeat(4, 30px); }
   .manager-bulk-bar { bottom: 14px; }
   .favorites-drawer { width: calc(100vw - 24px); }
-  .favorites-layout { grid-template-columns: 230px minmax(0, 1fr); }
+  .favorites-layout { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 560px) {
@@ -112,7 +112,7 @@
   .profile-avatar-actions { grid-column: 2; }
   .language-options, .theme-options { grid-template-columns: 1fr; }
   .favorites-drawer { width: 100%; }
-  .favorites-layout { grid-template-columns: 1fr; grid-template-rows: 190px minmax(0, 1fr); }
+  .favorites-layout { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
   .favorites-list { display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; border: 0; }
   .favorites-list > div { min-width: 220px; }
   .favorites-list > div + div { margin-top: 0; }

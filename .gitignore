@@ -35,3 +35,6 @@ evals/reports/
 .DS_Store
 .idea/
 .vscode/
+.vercel
+.env.local
+.env.*.local
