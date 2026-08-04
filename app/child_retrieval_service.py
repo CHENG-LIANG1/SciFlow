@@ -18,9 +18,10 @@ from app.query_rewrite_service import rewrite_search_queries
 
 def retrieve_similar_child_chunks(
     db: Session,
-    document_id: str,
+    document_id: str | None,
     question: str,
     limit: int = 10,
+    document_ids: list[str] | None = None,
 ) -> list[
     tuple[
         DocumentChunkChild,
@@ -34,6 +35,16 @@ def retrieve_similar_child_chunks(
 
     Results are ordered by ascending cosine distance (smaller is better).
     """
+    selected_document_ids = document_ids
+
+    if selected_document_ids is None:
+        if document_id is None:
+            raise ValueError("document_id or document_ids is required")
+        selected_document_ids = [document_id]
+
+    if not selected_document_ids:
+        return []
+
     question_embedding = generate_embedding(question)
 
     distance = (
@@ -54,7 +65,7 @@ def retrieve_similar_child_chunks(
             == DocumentChunkChild.parent_chunk_id,
         )
         .where(
-            DocumentChunk.document_id == document_id,
+            DocumentChunk.document_id.in_(selected_document_ids),
             DocumentChunkChild.embedding.is_not(None),
         )
         .order_by(distance)
@@ -166,13 +177,18 @@ class FusedChildResult:
 
 async def retrieve_parent_chunks_via_multi_query_children(
     db: Session,
-    document_id: str,
+    document_id: str | None,
     question: str,
     per_query_limit: int = 30,
     parent_limit: int = 30,
     rrf_k: int = 60,
     rrf_candidate_limit: int = 10,
     evidence_query_limit: int = 20,
+    document_ids: list[str] | None = None,
+    api_key: str | None = None,
+    provider_protocol: str = "openai",
+    provider_base_url: str | None = None,
+    model_name: str | None = None,
 ) -> tuple[list[str], list[FusedChildResult]]:
     """
     检索并构建供 Reranker 使用的候选池。
@@ -197,7 +213,13 @@ async def retrieve_parent_chunks_via_multi_query_children(
     The returned candidates are unique by both normalized child text and parent
     ID, preventing repeated context from consuming the final prompt budget.
     """
-    queries = await rewrite_search_queries(question)
+    queries = await rewrite_search_queries(
+        question,
+        api_key=api_key,
+        provider_protocol=provider_protocol,
+        provider_base_url=provider_base_url,
+        model_name=model_name,
+    )
 
     accumulator: dict[str, dict] = {}
 
@@ -210,6 +232,7 @@ async def retrieve_parent_chunks_via_multi_query_children(
             document_id=document_id,
             question=query,
             limit=per_query_limit,
+            document_ids=document_ids,
         )
 
         seen_content_keys: set[str] = set()

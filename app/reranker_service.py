@@ -69,6 +69,11 @@ async def rerank_child_results(
     question: str,
     results: list[FusedChildResult],
     final_limit: int = 5,
+    *,
+    api_key: str | None = None,
+    provider_protocol: str = "openai",
+    provider_base_url: str | None = None,
+    model_name: str | None = None,
 ) -> list[FusedChildResult]:
     """
     根据候选文本能否直接回答原问题，对 RRF 结果重新排序。
@@ -119,7 +124,13 @@ async def rerank_child_results(
 {candidates_text}
 """.strip()
 
-    raw_result = await generate_answer(prompt)
+    raw_result = await generate_answer(
+        prompt,
+        api_key=api_key,
+        provider_protocol=provider_protocol,
+        provider_base_url=provider_base_url,
+        model_name=model_name,
+    )
 
     valid_ids = list(
         range(1, len(results) + 1)

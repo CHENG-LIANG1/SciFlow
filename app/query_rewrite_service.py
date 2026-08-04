@@ -38,6 +38,11 @@ def parse_json_array(content: str) -> list[str]:
 
 async def rewrite_search_queries(
     question: str,
+    *,
+    api_key: str | None = None,
+    provider_protocol: str = "openai",
+    provider_base_url: str | None = None,
+    model_name: str | None = None,
 ) -> list[str]:
     prompt = f"""
     你是一个科研论文检索查询改写器。
@@ -74,7 +79,13 @@ async def rewrite_search_queries(
     {question}
     """.strip()
 
-    raw_result = await generate_answer(prompt)
+    raw_result = await generate_answer(
+        prompt,
+        api_key=api_key,
+        provider_protocol=provider_protocol,
+        provider_base_url=provider_base_url,
+        model_name=model_name,
+    )
     rewritten_queries = parse_json_array(raw_result)
 
     # 原始问题也保留，避免查询改写丢失信息
