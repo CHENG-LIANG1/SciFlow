@@ -12,7 +12,7 @@ const translations = {
   'zh-CN': {
     settings: {
       title: 'SciFlow 设置',
-      eyebrow: 'SCIFLOW SETTINGS',
+      eyebrow: '设置',
       description: '修改会自动保存，仅保存在当前浏览器，不会写入文档数据库。',
       category: '设置',
       close: '关闭设置',
@@ -32,7 +32,7 @@ const translations = {
       englishDescription: 'Display the SciFlow interface in English',
       savedLocally: '语言设置会立即生效，并仅保存在当前浏览器。',
       theme: '界面主题',
-      themeDescription: '选择一套深色外观，布局与功能保持不变。',
+      themeDescription: '在明亮纸面与三套深色外观之间切换。',
       defaultCitationFormat: '默认引用格式',
       defaultCitationFormatDescription: '生成引用时会默认选中此格式，仍可临时切换。',
       dataAndCache: '数据与缓存',
@@ -121,7 +121,7 @@ const translations = {
       englishDescription: 'Display the SciFlow interface in English',
       savedLocally: 'The language changes immediately and is stored only in this browser.',
       theme: 'Interface theme',
-      themeDescription: 'Choose a dark appearance without changing layout or functionality.',
+      themeDescription: 'Switch between a light paper surface and three dark appearances.',
       defaultCitationFormat: 'Default citation style',
       defaultCitationFormatDescription: 'This style is preselected when generating a citation and can still be changed each time.',
       dataAndCache: 'Data and cache',

@@ -7,7 +7,7 @@
   .document-list { min-height: 110px; }
   .sidebar-footer { padding-top: 10px; }
   .workspace-header { height: 64px; padding: 0 20px; }
-  .research-canvas { width: min(100% - 32px, 760px); padding: 42px 0 65px; }
+  .research-canvas { width: min(100% - 32px, 760px); padding: 42px 0 0; }
   .document-manager-backdrop { padding: 16px; }
   .document-manager { height: calc(100vh - 32px); }
   .manager-document-row { grid-template-columns: 20px 20px minmax(220px, 1fr) 90px repeat(4, 30px); }
@@ -88,7 +88,7 @@
   .manager-bulk-count strong { display: none; }
   .manager-bulk-actions > button, .manager-bulk-move > button { padding-inline: 8px; }
   .manager-bulk-actions > button { font-size: 0; }
-  .manager-bulk-actions .manager-bulk-join { font-size: 9px; }
+  .manager-bulk-actions .manager-bulk-join { font-size: 12px; }
   .manager-bulk-actions > button svg { width: 14px; }
   .manager-bulk-move-menu { right: -48px; width: min(250px, calc(100vw - 38px)); }
   .manager-document-row .manager-group-select, .manager-document-row .row-action:nth-last-child(2), .manager-document-row .row-action:nth-last-child(4) { display: none; }

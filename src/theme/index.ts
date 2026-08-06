@@ -1,15 +1,24 @@
-export type AppTheme = 'vercel' | 'codex' | 'github' | 'vue'
+export type AppTheme = 'paper' | 'ink' | 'slate' | 'moss'
 
 export const themeStorageKey = 'sciflow-theme-v1'
 
-export const themeOptions: Array<{ value: AppTheme; label: string; descriptionZh: string; descriptionEn: string; colors: [string, string, string] }> = [
-  { value: 'vercel', label: 'Vercel', descriptionZh: '纯黑与高对比灰阶', descriptionEn: 'Pure black with high-contrast neutrals', colors: ['#000000', '#171717', '#ededed'] },
-  { value: 'codex', label: 'Codex', descriptionZh: '暖黑、石墨与克制橙色', descriptionEn: 'Warm black, graphite, and restrained orange', colors: ['#171717', '#292524', '#f97316'] },
-  { value: 'github', label: 'GitHub', descriptionZh: '深蓝灰与链接蓝', descriptionEn: 'Deep blue-gray with link blue', colors: ['#0d1117', '#161b22', '#58a6ff'] },
-  { value: 'vue', label: 'Vue', descriptionZh: '墨绿表面与生态绿', descriptionEn: 'Inky green surfaces with ecosystem green', colors: ['#0f1715', '#18231f', '#42b883'] },
+export const themeOptions: Array<{ value: AppTheme; labelZh: string; labelEn: string; descriptionZh: string; descriptionEn: string; colors: [string, string, string] }> = [
+  { value: 'paper', labelZh: '纸', labelEn: 'Paper', descriptionZh: '温暖纸面与陶土色', descriptionEn: 'Warm paper with a clay accent', colors: ['#f6f3ec', '#fffdf9', '#b2573b'] },
+  { value: 'ink', labelZh: '墨', labelEn: 'Ink', descriptionZh: '暖黑、石墨与柔和陶色', descriptionEn: 'Warm black, graphite, and soft clay', colors: ['#181716', '#282522', '#df9261'] },
+  { value: 'slate', labelZh: '岩', labelEn: 'Slate', descriptionZh: '深蓝灰与清晰蓝色', descriptionEn: 'Deep slate with a clear blue accent', colors: ['#11151b', '#212834', '#6ea8fe'] },
+  { value: 'moss', labelZh: '苔', labelEn: 'Moss', descriptionZh: '墨绿表面与安静绿色', descriptionEn: 'Inky green with a quiet green accent', colors: ['#111613', '#222c25', '#63bd92'] },
 ]
 
 export function loadAppTheme(): AppTheme {
   const stored = localStorage.getItem(themeStorageKey)
-  return themeOptions.some((theme) => theme.value === stored) ? stored as AppTheme : 'codex'
+  if (themeOptions.some((theme) => theme.value === stored)) return stored as AppTheme
+
+  // Preserve the closest appearance for people who used the former branded names.
+  const legacyThemes: Record<string, AppTheme> = {
+    vercel: 'ink',
+    codex: 'ink',
+    github: 'slate',
+    vue: 'moss',
+  }
+  return legacyThemes[stored ?? ''] ?? 'ink'
 }

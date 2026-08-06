@@ -1,41 +1,108 @@
 @import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap');
 
+/* ---------------------------------------------------------------------------
+   SciFlow design tokens
+   :root carries the light "纸 Paper" palette; dark palettes live in theme.css
+   and only swap these variables — components never hardcode colors.
+--------------------------------------------------------------------------- */
 :root {
-  font-family: 'Source Sans 3', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  color: #292623;
-  background: #eeebe4;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  --ink: #2d2926;
-  --muted: #746c65;
-  --line: #d9d2c9;
-  --paper: #f7f4ee;
-  --accent: #b95738;
-  --accent-dark: #934329;
-  --sidebar: #242321;
-  --surface: #fffdfa;
-  --surface-muted: #eee9e2;
-  --border: #d8d0c6;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --shadow-sm: 0 1px 2px rgba(45, 35, 28, .05), 0 5px 16px rgba(45, 35, 28, .045);
+  /* typography */
+  --font-ui: 'Source Sans 3', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-serif: 'Source Serif 4', 'Songti SC', serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --fs-eyebrow: 11px;
+  --fs-caption: 12px;
+  --fs-body: 13px;
+  --fs-lead: 14px;
+
+  /* surfaces */
+  --app-bg: #e9e5dc;
+  --paper: #f6f3ec;
+  --surface: #fffdf9;
+  --surface-muted: #efeae1;
+  --surface-hover: #f3eee5;
+  --surface-selected: #ece5d9;
+
+  /* text */
+  --ink: #2c2824;
+  /* Secondary text still clears 4.5:1 on both paper and muted surfaces. */
+  --muted: #665f58;
+  --faint: #746c64;
+
+  /* lines */
+  --border: #ddd5c9;
+  --border-strong: #c8beb0;
+
+  /* single brand accent (clay) */
+  --accent: #b2573b;
+  --accent-strong: #94452d;
+  --accent-soft: rgba(178, 87, 59, .1);
+  --accent-softer: rgba(178, 87, 59, .06);
+  --accent-contrast: #fff8f2;
+  --accent-ink: #94452d;
+
+  /* status */
+  --success: #3f8c6d;
+  --success-soft: rgba(63, 140, 109, .12);
+  --warning: #b07d2f;
+  --warning-soft: rgba(176, 125, 47, .12);
+  --danger: #b4503f;
+  --danger-soft: rgba(180, 80, 63, .1);
+  --danger-ink: #9c4034;
+
+  /* sidebar (dark in every theme) */
+  --sidebar-bg: #1c1a18;
+  --sidebar-ink: #ece6df;
+  --sidebar-muted: #a59c93;
+  --sidebar-faint: #6d655e;
+  --sidebar-hover: rgba(255, 255, 255, .06);
+  --sidebar-active: rgba(255, 255, 255, .1);
+  --sidebar-border: rgba(255, 255, 255, .09);
+
+  /* elevation */
+  --shadow-sm: 0 1px 2px rgba(45, 35, 28, .05), 0 5px 16px rgba(45, 35, 28, .05);
   --shadow-lg: 0 24px 72px rgba(45, 35, 28, .22);
-  --dialog-overlay: rgba(43, 36, 31, .48);
-  --dialog-surface: #fffdf9;
-  --dialog-header: #f1ede7;
+  --dialog-overlay: rgba(43, 36, 31, .46);
+  --dialog-surface: var(--surface);
+  --dialog-header: var(--surface-muted);
   --dialog-radius: 16px;
   --dialog-control-radius: 10px;
   --dialog-shadow: 0 28px 84px rgba(45, 35, 28, .24), 0 2px 8px rgba(45, 35, 28, .07);
+
+  /* citation passage tones */
+  --tone-a: #edf3ee;
+  --tone-b: #f5ece5;
+  --tone-c: #edf0f5;
+  --tone-d: #f4f1e3;
+
+  /* misc */
+  --user-bubble: #e9e2d6;
+  --code-bg: #f3eee6;
+  --pre-bg: #2e2b27;
+  --pre-ink: #ede7df;
+  --focus-ring: rgba(178, 87, 59, .18);
+  --selection-bg: #ecd0bf;
+  --selection-ink: #352a25;
+  --scrollbar: rgba(80, 66, 55, .28);
+
+  font-family: var(--font-ui);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  color: var(--ink);
+  background: var(--paper);
 }
-html { min-height: 100%; background: #111; }
+
+html { min-height: 100%; background: var(--app-bg); }
 * { box-sizing: border-box; }
-::selection { color: #352a25; background: #edc9b8; }
+::selection { color: var(--selection-ink); background: var(--selection-bg); }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  color: var(--ink);
+  background: var(--paper);
 }
 
 button, input, textarea, select { font: inherit; }
@@ -44,7 +111,7 @@ button { -webkit-tap-highlight-color: transparent; }
 button:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid rgba(189, 93, 59, .22);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

@@ -77,7 +77,7 @@ export function PdfPreview({ document, page, onClose, onAddQuote }: PdfPreviewPr
     <div className="pdf-preview-backdrop" role="dialog" aria-modal="true" aria-label={`预览 ${document.title}`} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <section className="pdf-preview-shell">
         <header className="pdf-preview-header">
-          <div><span>DOCUMENT PREVIEW</span><strong>{document.title}</strong></div>
+          <div><span>文档预览</span><strong>{document.title}</strong></div>
           <div className="pdf-preview-actions">
             <a href={`/api/documents/${document.id}/file`} download={document.title}><Icon name="download" />下载</a>
             <button type="button" onClick={onClose} aria-label="关闭文件预览"><Icon name="close" /></button>

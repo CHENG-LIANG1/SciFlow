@@ -780,11 +780,12 @@ function App() {
     setPreviewingDocument(document)
   }
 
-  function openSettings() {
+  function openSettings(panel?: SettingsPanel) {
     editModelProfile(activeModelProfileId)
     setDraftPersonaId(selectedPersonaId)
     setDraftCustomPersona(customPersona)
     setShowApiKey(false)
+    if (panel) setSettingsPanel(panel)
     setSettingsOpen(true)
   }
 
@@ -1734,7 +1735,7 @@ function App() {
           <button
             className={`sidebar-settings ${apiKeyConfigured ? '' : 'needs-key'}`}
             type="button"
-            onClick={openSettings}
+            onClick={() => openSettings()}
             aria-label={`${copy.shell.openSettings} · ${activeProviderName} ${modelName}`}
             title={copy.shell.settings}
           >
@@ -1759,7 +1760,7 @@ function App() {
         <header className="workspace-header">
           <div>
             <strong>{activeConversation.title}</strong>
-            {demoMode && <span className="demo-mode-badge">LIVE DEMO · SIMULATED DATA</span>}
+            {demoMode && <span className="demo-mode-badge">演示模式 · 模拟数据</span>}
           </div>
           <div className="workspace-actions">
             {demoMode && <a className="local-edition-link" href="https://github.com/CHENG-LIANG1/SciFlow" target="_blank" rel="noreferrer">获取本地版</a>}
@@ -1776,7 +1777,7 @@ function App() {
           {activeConversation.messages.length === 0 && (
             <div className="scope-header">
               <div>
-                <p className="eyebrow">RESEARCH SCOPE</p>
+                <p className="eyebrow">{language === 'zh-CN' ? '研究范围' : 'Research scope'}</p>
                 <h1>{paperSearchActive ? '检索相关研究论文' : selectedIds.length > 1 ? `跨 ${selectedIds.length} 篇文档联合提问` : '针对文档进行提问'}</h1>
                 <p>{paperSearchActive ? '按主题、作者或完整标题检索论文，并返回可核对的 DOI 与出版信息。' : '从已选文档中检索证据、重排相关片段，并生成带来源的回答。'}</p>
               </div>
@@ -1850,7 +1851,7 @@ function App() {
                 <article className="answer-panel" key={message.id}>
                   <div className="answer-heading">
                     <span><Icon name="spark" /></span>
-                    <div><small>SCIFLOW ANSWER</small><h2>基于当前会话文档范围</h2></div>
+                    <div><small>{language === 'zh-CN' ? '研究回答' : 'SciFlow answer'}</small><h2>{language === 'zh-CN' ? '基于当前会话文档范围' : 'Based on the current document scope'}</h2></div>
                     <div className="answer-actions">
                       <button
                         className={favoriteAnswers.some((favorite) => favorite.id === message.id) ? 'answer-favorite-button is-favorite' : 'answer-favorite-button'}
@@ -1906,12 +1907,6 @@ function App() {
           )}
 
           <div className={`composer-dock ${activeConversation.messages.length > 0 ? 'is-reply-mode' : ''}`} ref={composerDockRef}>
-            {!apiKeyConfigured && (
-              <button className="api-key-required" type="button" onClick={openSettings}>
-                <Icon name="key" /><span><strong>需要配置模型</strong><small>填写供应商、API Key、Base URL 和 Model Name 后才能提问</small></span><Icon name="arrow" />
-              </button>
-            )}
-
             <div className="composer-support-row">
               {scopeReady && apiKeyConfigured && !paperSearchActive && (
                 <div className="prompt-presets" aria-label={selectedIds.length > 1 ? '多文档提示词' : '单文档提示词'}>
@@ -1971,6 +1966,11 @@ function App() {
               }}
               onSubmit={(event) => { event.preventDefault(); void askQuestion() }}
             >
+              {!apiKeyConfigured && (
+                <button className="api-key-required" type="button" onClick={() => openSettings('model')}>
+                  <Icon name="key" /><span><strong>需要配置模型</strong><small>填写供应商、API Key、Base URL 和 Model Name 后即可开始提问</small></span><Icon name="arrow" />
+                </button>
+              )}
               {slashSkillOptions.length > 0 && (
                 <div className="slash-skill-menu" role="listbox" aria-label="研究技能命令">
                   <span>研究技能</span>
@@ -2044,22 +2044,24 @@ function App() {
                   )}
                 </div>
                 <div className="composer-actions">
-                  <div className="composer-model-picker">
-                    <CustomSelect
-                      value={activeModelProfileId}
-                      options={modelProfiles.map((profile) => ({
-                        value: profile.id,
-                        label: profile.modelName || profile.name,
-                        description: profile.name,
-                      }))}
-                      onChange={chooseConversationModelProfile}
-                      ariaLabel="当前会话模型"
-                      menuHeading="模型"
-                      compact
-                      inlineMenu
-                    />
-                  </div>
-                  <button className={`ask-button ${!hasSendableQuestion || !composerReady || !apiKeyConfigured ? 'is-unavailable' : ''}`} type="submit" disabled={isAsking} aria-disabled={!hasSendableQuestion || !composerReady || !apiKeyConfigured} aria-label={paperSearchActive ? '检索论文' : activeConversation.messages.length > 0 ? '发送回复' : '提交问题'}>
+                  {apiKeyConfigured && (
+                    <div className="composer-model-picker">
+                      <CustomSelect
+                        value={activeModelProfileId}
+                        options={modelProfiles.map((profile) => ({
+                          value: profile.id,
+                          label: profile.modelName || profile.name,
+                          description: profile.name,
+                        }))}
+                        onChange={chooseConversationModelProfile}
+                        ariaLabel="当前会话模型"
+                        menuHeading="模型"
+                        compact
+                        inlineMenu
+                      />
+                    </div>
+                  )}
+                  <button className={`ask-button ${!hasSendableQuestion || !composerReady || !apiKeyConfigured ? 'is-unavailable' : ''}`} type="submit" disabled={isAsking || !hasSendableQuestion || !composerReady || !apiKeyConfigured} aria-label={paperSearchActive ? '检索论文' : activeConversation.messages.length > 0 ? '发送回复' : '提交问题'}>
                     {isAsking ? <span className="spinner" /> : <Icon name="send" />}
                   </button>
                 </div>
@@ -2147,7 +2149,7 @@ function App() {
                       <label className={theme === option.value ? 'is-selected' : ''} key={option.value}>
                         <input type="radio" name="app-theme" value={option.value} checked={theme === option.value} onChange={() => setTheme(option.value)} />
                         <span className="theme-swatches" aria-hidden="true">{option.colors.map((color) => <i key={color} style={{ background: color }} />)}</span>
-                        <span><strong>{option.label}</strong><small>{language === 'zh-CN' ? option.descriptionZh : option.descriptionEn}</small></span>
+                        <span><strong>{language === 'zh-CN' ? option.labelZh : option.labelEn}</strong><small>{language === 'zh-CN' ? option.descriptionZh : option.descriptionEn}</small></span>
                         <Icon name="check" />
                       </label>
                     ))}
@@ -2307,7 +2309,7 @@ function App() {
         <div className="document-manager-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDocumentManagerOpen(false) }}>
           <section className={`document-manager ${managerSelectedIds.length > 0 ? 'has-bulk-selection' : ''}`} role="dialog" aria-modal="true" aria-label="管理文档">
             <header className="document-manager-header">
-              <div><span>DOCUMENT LIBRARY</span><h2>管理文档</h2><p>点击文档加入当前会话，勾选后可批量管理。</p></div>
+              <div><span>文档库</span><h2>管理文档</h2><p>点击文档加入当前会话，勾选后可批量管理。</p></div>
               <div>
                 <button className="icon-button" type="button" onClick={() => setDocumentManagerOpen(false)} aria-label="关闭文档管理"><Icon name="close" /></button>
               </div>

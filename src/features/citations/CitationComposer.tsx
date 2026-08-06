@@ -45,7 +45,7 @@ export function CitationComposer({ citation, defaultFormat, onClose, onParaphras
     <div className="modal-backdrop citation-composer-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <section className="citation-composer" role="dialog" aria-modal="true" aria-label="生成引用">
         <header>
-          <div><span>CITATION STUDIO</span><h2>生成引用</h2><p>{citation.documentTitle || '未命名文档'} · 第 {citation.pageNumber} 页</p></div>
+          <div><span>引用工具</span><h2>生成引用</h2><p>{citation.documentTitle || '未命名文档'} · 第 {citation.pageNumber} 页</p></div>
           <button type="button" onClick={onClose} aria-label="关闭引用生成"><Icon name="close" /></button>
         </header>
         <div className="citation-composer-body">
