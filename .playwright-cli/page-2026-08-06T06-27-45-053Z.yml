@@ -1,0 +1,59 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e11]: SciFlow
+      - button "新建会话" [ref=e12] [cursor=pointer]
+    - generic [ref=e16]:
+      - generic [ref=e18]:
+        - generic [ref=e19]: 会话历史
+        - strong [ref=e20]: "1"
+      - navigation "会话列表" [ref=e21]:
+        - generic [ref=e22]:
+          - button "新会话 0 篇文档 · 0 轮问答" [ref=e23] [cursor=pointer]:
+            - generic [ref=e24]:
+              - strong [ref=e25]: 新会话
+              - generic [ref=e26]: 0 篇文档 · 0 轮问答
+          - button "管理会话 新会话" [ref=e27] [cursor=pointer]
+    - button "Choose File" [ref=e32]
+    - generic [ref=e33]:
+      - generic [ref=e34]:
+        - generic [ref=e35]: U
+        - strong [ref=e36]: User
+      - button "打开设置 · Moonshot / Kimi kimi-k3" [ref=e37] [cursor=pointer]
+    - button "拖动调整会话边栏宽度" [ref=e41]
+  - main [ref=e42]:
+    - generic [ref=e43]:
+      - strong [ref=e45]: 新会话
+      - generic [ref=e46]:
+        - button "打开收藏夹，共 0 条收藏" [ref=e47] [cursor=pointer]:
+          - generic [ref=e50]: 收藏夹
+        - button "管理文档" [ref=e51] [cursor=pointer]
+    - generic [ref=e55]:
+      - generic [ref=e56]:
+        - generic [ref=e57]:
+          - paragraph [ref=e58]: 研究范围
+          - heading "针对文档进行提问" [level=1] [ref=e59]
+          - paragraph [ref=e60]: 从已选文档中检索证据、重排相关片段，并生成带来源的回答。
+        - generic [ref=e61]:
+          - strong [ref=e62]: "0"
+          - text: / 10
+      - generic [ref=e63]:
+        - generic [ref=e65]:
+          - strong [ref=e69]: 已选文档
+          - generic [ref=e70]: "0"
+        - generic [ref=e71]: 打开输入框上方的最近文档，点击或拖入至少一篇资料
+      - generic [ref=e73]:
+        - button "打开最近文档" [ref=e108] [cursor=pointer]:
+          - generic [ref=e112]: 最近文档
+          - strong [ref=e113]: "0"
+        - generic [ref=e114]:
+          - button "需要配置模型 填写供应商、API Key、Base URL 和 Model Name 后即可开始提问" [ref=e115] [cursor=pointer]:
+            - generic [ref=e119]:
+              - strong [ref=e120]: 需要配置模型
+              - generic [ref=e121]: 填写供应商、API Key、Base URL 和 Model Name 后即可开始提问
+          - textbox "消息输入框" [disabled] [ref=e125]:
+            - /placeholder: 请先配置模型
+          - generic [ref=e127]:
+            - button "当前会话模型" [ref=e130] [cursor=pointer]:
+              - strong [ref=e132]: kimi-k3
+            - button "提交问题" [disabled] [ref=e135] [cursor=pointer]

@@ -1,0 +1,131 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e11]: SciFlow
+      - button "新建会话" [ref=e12] [cursor=pointer]
+    - generic [ref=e16]:
+      - generic [ref=e18]:
+        - generic [ref=e19]: 会话历史
+        - strong [ref=e20]: "1"
+      - navigation "会话列表" [ref=e21]:
+        - generic [ref=e22]:
+          - button "新会话 0 篇文档 · 0 轮问答" [ref=e23] [cursor=pointer]:
+            - generic [ref=e24]:
+              - strong [ref=e25]: 新会话
+              - generic [ref=e26]: 0 篇文档 · 0 轮问答
+          - button "管理会话 新会话" [ref=e27] [cursor=pointer]
+    - button "Choose File" [ref=e32]
+    - generic [ref=e33]:
+      - generic [ref=e34]:
+        - generic [ref=e35]: U
+        - strong [ref=e36]: User
+      - button "打开设置 · Moonshot / Kimi kimi-k3" [ref=e37] [cursor=pointer]
+    - button "拖动调整会话边栏宽度" [ref=e41]
+  - main [ref=e42]:
+    - generic [ref=e43]:
+      - strong [ref=e45]: 新会话
+      - generic [ref=e46]:
+        - button "打开收藏夹，共 0 条收藏" [ref=e47] [cursor=pointer]:
+          - generic [ref=e50]: 收藏夹
+        - button "管理文档" [ref=e51] [cursor=pointer]
+    - generic [ref=e55]:
+      - generic [ref=e56]:
+        - generic [ref=e57]:
+          - paragraph [ref=e58]: 研究范围
+          - heading "针对文档进行提问" [level=1] [ref=e59]
+          - paragraph [ref=e60]: 从已选文档中检索证据、重排相关片段，并生成带来源的回答。
+        - generic [ref=e61]:
+          - strong [ref=e62]: "0"
+          - text: / 10
+      - generic [ref=e63]:
+        - generic [ref=e65]:
+          - strong [ref=e69]: 已选文档
+          - generic [ref=e70]: "0"
+        - generic [ref=e71]: 打开输入框上方的最近文档，点击或拖入至少一篇资料
+      - generic [ref=e73]:
+        - button "打开最近文档" [ref=e108] [cursor=pointer]:
+          - generic [ref=e112]: 最近文档
+          - strong [ref=e113]: "0"
+        - generic [ref=e114]:
+          - button "需要配置模型 填写供应商、API Key、Base URL 和 Model Name 后即可开始提问" [active] [ref=e115] [cursor=pointer]:
+            - generic [ref=e119]:
+              - strong [ref=e120]: 需要配置模型
+              - generic [ref=e121]: 填写供应商、API Key、Base URL 和 Model Name 后即可开始提问
+          - textbox "消息输入框" [disabled] [ref=e125]:
+            - /placeholder: 请先配置模型
+          - generic [ref=e127]:
+            - button "当前会话模型" [ref=e130] [cursor=pointer]:
+              - strong [ref=e132]: kimi-k3
+            - button "提交问题" [disabled] [ref=e135] [cursor=pointer]
+  - dialog "SciFlow 设置" [ref=e441]:
+    - banner [ref=e442]:
+      - generic [ref=e443]:
+        - text: 设置
+        - heading "SciFlow 设置" [level=2] [ref=e444]
+        - paragraph [ref=e445]: 修改会自动保存，仅保存在当前浏览器，不会写入文档数据库。
+      - button "关闭设置" [ref=e446] [cursor=pointer]
+    - generic [ref=e450]:
+      - navigation "设置" [ref=e451]:
+        - button "个人资料 显示名称与头像" [ref=e453] [cursor=pointer]:
+          - generic [ref=e457]:
+            - strong [ref=e458]: 个人资料
+            - generic [ref=e459]: 显示名称与头像
+        - button "通用设置 语言与界面偏好" [ref=e460] [cursor=pointer]:
+          - generic [ref=e466]:
+            - strong [ref=e467]: 通用设置
+            - generic [ref=e468]: 语言与界面偏好
+        - button "模型供应商 接口、模型与 API Key" [ref=e469] [cursor=pointer]:
+          - generic [ref=e473]:
+            - strong [ref=e474]: 模型供应商
+            - generic [ref=e475]: 接口、模型与 API Key
+        - button "科研人设 回答角度与表达风格" [ref=e476] [cursor=pointer]:
+          - generic [ref=e480]:
+            - strong [ref=e481]: 科研人设
+            - generic [ref=e482]: 回答角度与表达风格
+      - generic [ref=e484]:
+        - generic [ref=e489]:
+          - strong [ref=e490]: 模型供应商
+          - generic [ref=e491]: 保存多套模型配置，并在每个会话中自由选择。
+        - generic [ref=e492]:
+          - generic [ref=e493]:
+            - generic [ref=e494]: 已保存配置
+            - button "编辑模型配置" [ref=e496] [cursor=pointer]:
+              - generic [ref=e497]:
+                - strong [ref=e498]: Moonshot / Kimi
+                - generic [ref=e499]: kimi-k3
+          - button "新增模型配置" [ref=e502] [cursor=pointer]
+          - button "删除模型配置" [disabled] [ref=e504]
+        - generic [ref=e508]:
+          - generic [ref=e509]: 配置名称
+          - textbox "配置名称" [ref=e510]:
+            - /placeholder: 例如：Claude · 文献综述
+            - text: Moonshot / Kimi
+        - generic [ref=e511]:
+          - generic [ref=e512]: 供应商预设
+          - button "模型供应商" [ref=e514] [cursor=pointer]:
+            - generic [ref=e515]:
+              - strong [ref=e516]: Moonshot / Kimi
+              - generic [ref=e517]: Moonshot 官方 OpenAI 兼容接口
+        - generic [ref=e520]:
+          - generic [ref=e521]:
+            - generic [ref=e522]: 接口协议
+            - button "接口协议" [ref=e524] [cursor=pointer]:
+              - strong [ref=e526]: OpenAI Compatible
+          - generic [ref=e529]:
+            - generic [ref=e530]: Model Name
+            - textbox "Model Name" [ref=e531]:
+              - /placeholder: 例如 gpt-5-mini
+              - text: kimi-k3
+        - generic [ref=e532]:
+          - generic [ref=e533]: Base URL
+          - textbox "Base URL" [ref=e534]:
+            - /placeholder: https://api.example.com/v1
+            - text: https://api.moonshot.cn/v1
+        - generic [ref=e539]:
+          - strong [ref=e540]: API Key
+          - generic [ref=e541]: 只保存在当前浏览器，并通过请求头转发给后端。
+        - generic [ref=e542]:
+          - textbox "Model API Key" [ref=e543]:
+            - /placeholder: sk-...
+          - button "显示 API Key" [ref=e544] [cursor=pointer]
+        - generic [ref=e548]: 完整配置用于查询改写、证据重排和最终回答。公共设备使用后请清除 Key。

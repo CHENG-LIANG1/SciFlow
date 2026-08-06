@@ -6,7 +6,8 @@
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, Computed, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
 from pgvector.sqlalchemy import VECTOR
@@ -186,6 +187,15 @@ class DocumentChunkChild(Base):
     text: Mapped[str] = mapped_column(
         Text,
         nullable=False,
+    )
+
+    search_vector: Mapped[str | None] = mapped_column(
+        TSVECTOR,
+        Computed(
+            "to_tsvector('english', coalesce(text, ''))",
+            persisted=True,
+        ),
+        nullable=True,
     )
 
     embedding: Mapped[list[float] | None] = mapped_column(
