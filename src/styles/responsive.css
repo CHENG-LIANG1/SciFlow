@@ -1,6 +1,9 @@
 @media (max-width: 900px) {
-  .app-shell { display: block; }
-  .sidebar { position: relative; width: 100%; height: auto; max-height: 400px; padding: 18px 15px 14px; }
+  .app-shell {
+    display: grid;
+    grid-template-columns: clamp(112px, 26vw, 260px) minmax(0, 1fr) !important;
+  }
+  .sidebar { position: sticky; width: auto; height: 100vh; max-height: none; padding: 18px 10px 14px; }
   .sidebar-resize-handle, .favorites-resize-handle { display: none; }
   .brand { padding: 0 5px 16px; }
   .library-heading { padding-inline: 4px; }
@@ -17,8 +20,20 @@
 }
 
 @media (max-width: 560px) {
-  .sidebar { max-height: 350px; }
-  .workspace-header { padding: 0 15px; }
+  .sidebar { max-height: none; padding: 16px 8px 12px; }
+  .brand { gap: 6px; padding: 0 0 16px; }
+  .brand > span:nth-child(2) { display: none; }
+  .brand-mark, .brand-mark svg { width: 24px; height: 24px; }
+  .library-heading { padding-inline: 3px; letter-spacing: .04em; }
+  .conversation-row { grid-template-columns: minmax(0, 1fr) 44px; }
+  .conversation-item { padding: 10px 4px; }
+  .conversation-item small { display: none; }
+  .sidebar-footer { gap: 6px; padding-inline: 3px; }
+  .sidebar-profile strong { display: none; }
+  .workspace-header { padding: 0 10px; }
+  .workspace-header > div:first-child { min-width: 0; }
+  .workspace-header > div:first-child strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .workspace-header > .workspace-actions { flex: 0 0 auto; gap: 4px; }
   .upload-button { padding: 8px 10px; }
   .new-conversation-button { width: 34px; height: 34px; justify-content: center; padding: 0; font-size: 0; }
   .workspace-actions > .favorites-button, .workspace-actions > .upload-button { width: 36px; padding: 0; justify-content: center; }
@@ -120,12 +135,78 @@
   .default-citation-setting { grid-template-columns: 1fr; gap: 9px; }
   .data-cache-setting { grid-template-columns: 1fr; gap: 10px; }
   .data-cache-setting > button { width: 100%; }
+  .debug-mode-setting { grid-template-columns: 1fr; }
+  .debug-mode-setting > button { justify-self: start; }
+  .debug-toolbar { grid-template-columns: 1fr 1fr; }
+  .debug-toolbar > div { grid-column: 1 / -1; }
+  .debug-config-row { grid-template-columns: 1fr; }
+  .debug-history { grid-template-columns: 1fr auto; }
+  .debug-history > span { grid-column: 1 / -1; }
+  .debug-results-heading { align-items: flex-start; flex-direction: column; }
+  .debug-results-heading > div:last-child { justify-content: flex-start; }
+  .debug-metrics { grid-template-columns: 1fr 1fr; }
+  .debug-metrics > div:nth-child(3) { border-left: 0; border-top: 1px solid var(--border); }
+  .debug-metrics > div:nth-child(4) { border-top: 1px solid var(--border); }
   .citation-format-row > label { grid-template-columns: 1fr; }
   .model-config-grid { grid-template-columns: 1fr; }
+  .model-settings-heading { align-items: stretch; flex-direction: column; }
+  .model-settings-heading > button { align-self: flex-start; }
+  .model-profile-list > button { grid-template-columns: 34px minmax(0, 1fr) 14px; }
+  .model-profile-mark { width: 34px; height: 34px; }
+  .model-profile-list em { display: none; }
+  .model-editor-backdrop { padding: 0; }
+  .model-editor-modal { width: 100%; height: 100vh; max-height: none; border: 0; border-radius: 0; }
+  .model-editor-modal > footer { grid-template-columns: 1fr 1fr; }
+  .model-editor-modal > footer > span { display: none; }
+  .model-editor-modal > footer button.danger { grid-column: 1 / -1; }
   .persona-grid { grid-template-columns: 1fr; }
   .persona-grid label { min-height: 59px; border: 0; }
   .persona-grid label:last-child:nth-child(odd) { grid-column: auto; }
   .persona-grid label:nth-last-child(-n+2), .persona-grid label:last-child { border: 0; }
+
+  /* Mobile interaction targets: keep primary and icon-only actions at 44px. */
+  .new-chat-icon,
+  .sidebar-settings,
+  .conversation-menu-trigger,
+  .workspace-actions > .favorites-button,
+  .workspace-actions > .upload-button,
+  .settings-heading > button,
+  .composer-actions .ask-button,
+  .question-composer.is-reply-mode .composer-actions .ask-button,
+  .answer-favorite-button,
+  .answer-copy-button,
+  .pdf-preview-actions a,
+  .pdf-preview-actions button,
+  .manager-upload-fab {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+  }
+  .conversation-menu-trigger { margin-right: 0; opacity: 1; }
+  .debug-mode-setting > button,
+  .model-settings-heading > button,
+  .model-profile-empty > button { min-height: 44px; }
+  .scope-chip { position: relative; min-height: 44px; padding-right: 44px; }
+  .scope-chip .scope-remove-button {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 44px;
+    height: 100%;
+    min-height: 44px;
+    border-radius: 0 8px 8px 0;
+  }
+  .composer-model-picker .custom-select.is-compact .custom-select-trigger { min-height: 44px; height: 44px; }
+}
+
+@media (max-width: 360px) {
+  h1 { font-size: 24px; }
+  .scope-label-title { display: none; }
+  .scope-label button { max-width: none; }
+  .api-key-required { grid-template-columns: 24px minmax(0, 1fr) 16px; gap: 6px; padding: 9px 8px; }
+  .api-key-required small { display: none; }
+  .composer-dock { padding-top: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,8 +1,67 @@
 /* ---------------------------------------------------------------------------
    Theme palettes — token swaps only. All component styles read these
    variables, so a theme never touches layout or component rules.
-   墨 Ink (default) · 岩 Slate · 苔 Moss are dark; 纸 Paper is :root in base.css.
+   Vue (default) · 墨 Ink · 岩 Slate · 苔 Moss are dark; 纸 Paper is :root.
 --------------------------------------------------------------------------- */
+
+:root[data-theme="vue"] {
+  color-scheme: dark;
+  --app-bg: #040705;
+  --paper: #080d0a;
+  --surface: #0f1712;
+  --surface-muted: #152119;
+  --surface-hover: #1b2b21;
+  --surface-selected: #193b28;
+
+  --ink: #e8f5ed;
+  --muted: #a3b8aa;
+  --faint: #819687;
+
+  --border: #24352a;
+  --border-strong: #34513d;
+
+  --accent: #42b883;
+  --accent-strong: #56d49a;
+  --accent-soft: rgba(66, 184, 131, .17);
+  --accent-softer: rgba(66, 184, 131, .09);
+  --accent-contrast: #03110a;
+  --accent-ink: #58d59c;
+
+  --success: #58d59c;
+  --success-soft: rgba(88, 213, 156, .15);
+  --warning: #d7ad61;
+  --warning-soft: rgba(215, 173, 97, .14);
+  --danger: #ee806f;
+  --danger-soft: rgba(238, 128, 111, .14);
+  --danger-ink: #ff9d8e;
+
+  --sidebar-bg: #040705;
+  --sidebar-ink: #e8f5ed;
+  --sidebar-muted: #9caf9f;
+  --sidebar-faint: #738477;
+  --sidebar-hover: rgba(66, 184, 131, .08);
+  --sidebar-active: rgba(66, 184, 131, .13);
+  --sidebar-border: rgba(88, 213, 156, .14);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .42), 0 8px 24px rgba(0, 0, 0, .24);
+  --shadow-lg: 0 24px 72px rgba(0, 0, 0, .62);
+  --dialog-overlay: rgba(0, 4, 2, .72);
+  --dialog-shadow: 0 28px 84px rgba(0, 0, 0, .66), 0 2px 8px rgba(0, 0, 0, .3);
+
+  --tone-a: #123022;
+  --tone-b: #172a20;
+  --tone-c: #152d32;
+  --tone-d: #1b2d24;
+
+  --user-bubble: #14251b;
+  --code-bg: #132119;
+  --pre-bg: #030604;
+  --pre-ink: #e4f2e9;
+  --focus-ring: rgba(66, 184, 131, .32);
+  --selection-bg: rgba(66, 184, 131, .34);
+  --selection-ink: #effff6;
+  --scrollbar: rgba(88, 213, 156, .24);
+}
 
 :root[data-theme="ink"] {
   color-scheme: dark;

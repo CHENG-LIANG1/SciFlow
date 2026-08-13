@@ -7,6 +7,7 @@ import { Icon } from './components/ui/Icon'
 import { PdfPreview } from './features/documents/PdfPreview'
 import { FavoritesDrawer } from './features/favorites/FavoritesDrawer'
 import { CitationComposer } from './features/citations/CitationComposer'
+import { DebugEvaluationPanel } from './features/debug/DebugEvaluationPanel'
 import { modelProviders } from './config/models'
 import { createDemoAnswer, demoConversation, demoDocuments, demoMode, demoReasoningSteps, demoSources } from './config/demo'
 import { citationFormatOptions } from './lib/citations'
@@ -76,6 +77,7 @@ const {
   latestHandledDocument: latestHandledDocumentStorageKey,
   sidebarWidth: sidebarWidthStorageKey,
   favoritesWidth: favoritesWidthStorageKey,
+  debugMode: debugModeStorageKey,
 } = storageKeys
 
 const {
@@ -116,6 +118,7 @@ function App() {
   const [favoritesWidth, setFavoritesWidth] = useState(() => loadPanelWidth(favoritesWidthStorageKey, 720, 480, 900))
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsPanel, setSettingsPanel] = useState<SettingsPanel>('general')
+  const [debugMode, setDebugMode] = useState(() => localStorage.getItem(debugModeStorageKey) === 'true')
   const [clearDataConfirmOpen, setClearDataConfirmOpen] = useState(false)
   const [isClearingData, setIsClearingData] = useState(false)
   const [language, setLanguage] = useState<AppLanguage>(detectAppLanguage)
@@ -129,6 +132,9 @@ function App() {
   const [draftProviderBaseUrl, setDraftProviderBaseUrl] = useState(initialModelProfile.baseUrl)
   const [draftModelName, setDraftModelName] = useState(initialModelProfile.modelName)
   const [draftApiKey, setDraftApiKey] = useState(initialModelProfile.apiKey)
+  const [modelEditorOpen, setModelEditorOpen] = useState(false)
+  const [modelEditorMode, setModelEditorMode] = useState<'create' | 'edit'>('create')
+  const [modelEditorError, setModelEditorError] = useState('')
   const [profileDeleteArmed, setProfileDeleteArmed] = useState(false)
   const [showApiKey, setShowApiKey] = useState(false)
   const [selectedPersonaId, setSelectedPersonaId] = useState(() => localStorage.getItem(personaStorageKey) ?? researchPersonas[0].id)
@@ -229,6 +235,11 @@ function App() {
   useEffect(() => localStorage.setItem(favoritesWidthStorageKey, String(favoritesWidth)), [favoritesWidth])
 
   useEffect(() => {
+    localStorage.setItem(debugModeStorageKey, String(debugMode))
+    if (!debugMode && settingsPanel === 'debug') setSettingsPanel('general')
+  }, [debugMode, settingsPanel])
+
+  useEffect(() => {
     activeConversationIdRef.current = activeConversationId
   }, [activeConversationId])
 
@@ -295,20 +306,11 @@ function App() {
 
   useEffect(() => {
     if (!settingsOpen) return
-    setModelProfiles((current) => current.map((profile) => profile.id === editingModelProfileId ? {
-      ...profile,
-      name: draftProfileName.trim() || '未命名配置',
-      providerId: draftProviderId,
-      protocol: draftProviderProtocol,
-      baseUrl: draftProviderBaseUrl.trim(),
-      modelName: draftModelName.trim(),
-      apiKey: draftApiKey.trim(),
-    } : profile))
     setSelectedPersonaId(draftPersonaId)
     setCustomPersona(draftCustomPersona.trim())
     localStorage.setItem(personaStorageKey, draftPersonaId)
     localStorage.setItem(customPersonaStorageKey, draftCustomPersona.trim())
-  }, [draftApiKey, draftCustomPersona, draftModelName, draftPersonaId, draftProfileName, draftProviderBaseUrl, draftProviderId, draftProviderProtocol, editingModelProfileId, settingsOpen])
+  }, [draftCustomPersona, draftPersonaId, settingsOpen])
 
   useEffect(() => {
     localStorage.setItem(modelProfilesStorageKey, JSON.stringify(modelProfiles))
@@ -329,7 +331,11 @@ function App() {
   useEffect(() => {
     localStorage.setItem(themeStorageKey, theme)
     document.documentElement.dataset.theme = theme
-    document.documentElement.style.colorScheme = 'dark'
+    document.documentElement.style.colorScheme = theme === 'paper' ? 'light' : 'dark'
+    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute(
+      'content',
+      themeOptions.find((option) => option.value === theme)?.colors[0] ?? '#080d0a',
+    )
   }, [theme])
 
   useEffect(() => {
@@ -410,6 +416,10 @@ function App() {
     : defaultModelProfileId
   const activeModelProfile = modelProfiles.find((profile) => profile.id === activeModelProfileId) ?? modelProfiles[0]
   const { apiKey, protocol: providerProtocol, baseUrl: providerBaseUrl, modelName } = activeModelProfile
+  const configuredModelProfiles = useMemo(
+    () => modelProfiles.filter((profile) => profile.apiKey.trim().length >= 10 && Boolean(profile.modelName.trim()) && isValidProviderUrl(profile.baseUrl)),
+    [modelProfiles],
+  )
 
   useEffect(() => {
     const input = questionInputRef.current
@@ -835,39 +845,88 @@ function App() {
 
   function addModelProfile() {
     const provider = modelProviders[0]
+    setEditingModelProfileId(crypto.randomUUID())
+    setDraftProfileName(`模型配置 ${configuredModelProfiles.length + 1}`)
+    setDraftProviderId(provider.id)
+    setDraftProviderProtocol(provider.protocol)
+    setDraftProviderBaseUrl(provider.baseUrl)
+    setDraftModelName(provider.modelName)
+    setDraftApiKey('')
+    setModelEditorMode('create')
+    setModelEditorError('')
+    setProfileDeleteArmed(false)
+    setShowApiKey(false)
+    setModelEditorOpen(true)
+  }
+
+  function openModelProfileEditor(profileId: string) {
+    editModelProfile(profileId)
+    setModelEditorMode('edit')
+    setModelEditorError('')
+    setShowApiKey(false)
+    setModelEditorOpen(true)
+  }
+
+  function closeModelProfileEditor() {
+    setModelEditorOpen(false)
+    setModelEditorError('')
+    setProfileDeleteArmed(false)
+    setShowApiKey(false)
+  }
+
+  function saveModelProfile() {
+    const name = draftProfileName.trim()
+    const baseUrl = draftProviderBaseUrl.trim()
+    const nextModelName = draftModelName.trim()
+    const nextApiKey = draftApiKey.trim()
+
+    if (!name || !nextModelName || !isValidProviderUrl(baseUrl) || nextApiKey.length < 10) {
+      setModelEditorError(copy.settings.modelConfigurationIncomplete)
+      return
+    }
+
     const profile: ModelProfile = {
+      id: editingModelProfileId,
+      name,
+      providerId: draftProviderId,
+      protocol: draftProviderProtocol,
+      baseUrl,
+      modelName: nextModelName,
+      apiKey: nextApiKey,
+    }
+
+    setModelProfiles((current) => [
+      ...current.filter((item) => item.id !== profile.id && item.apiKey.trim().length >= 10 && Boolean(item.modelName.trim()) && isValidProviderUrl(item.baseUrl)),
+      profile,
+    ])
+    if (modelEditorMode === 'create' || configuredModelProfiles.length === 0) {
+      setDefaultModelProfileId(profile.id)
+    }
+    closeModelProfileEditor()
+  }
+
+  function deleteEditingModelProfile() {
+    if (!profileDeleteArmed) {
+      setProfileDeleteArmed(true)
+      return
+    }
+    const remaining = configuredModelProfiles.filter((profile) => profile.id !== editingModelProfileId)
+    const provider = modelProviders[0]
+    const fallback = remaining[0] ?? {
       id: crypto.randomUUID(),
-      name: `模型配置 ${modelProfiles.length + 1}`,
+      name: provider.name,
       providerId: provider.id,
       protocol: provider.protocol,
       baseUrl: provider.baseUrl,
       modelName: provider.modelName,
       apiKey: '',
     }
-    setModelProfiles((current) => [...current, profile])
-    setEditingModelProfileId(profile.id)
-    setDraftProfileName(profile.name)
-    setDraftProviderId(profile.providerId)
-    setDraftProviderProtocol(profile.protocol)
-    setDraftProviderBaseUrl(profile.baseUrl)
-    setDraftModelName(profile.modelName)
-    setDraftApiKey('')
-    setProfileDeleteArmed(false)
-  }
-
-  function deleteEditingModelProfile() {
-    if (modelProfiles.length <= 1) return
-    if (!profileDeleteArmed) {
-      setProfileDeleteArmed(true)
-      return
-    }
-    const fallback = modelProfiles.find((profile) => profile.id !== editingModelProfileId)!
-    setModelProfiles((current) => current.filter((profile) => profile.id !== editingModelProfileId))
+    setModelProfiles(remaining.length ? remaining : [fallback])
     setConversations((current) => current.map((conversation) => conversation.modelProfileId === editingModelProfileId
       ? { ...conversation, modelProfileId: fallback.id }
       : conversation))
     if (defaultModelProfileId === editingModelProfileId) setDefaultModelProfileId(fallback.id)
-    editModelProfile(fallback.id)
+    closeModelProfileEditor()
   }
 
   function chooseConversationModelProfile(profileId: string) {
@@ -1660,6 +1719,7 @@ function App() {
 
   return (
     <div className="app-shell" style={{ gridTemplateColumns: `${sidebarWidth}px minmax(0, 1fr)` }}>
+      <a className="skip-link" href="#main-content">跳到主要内容</a>
       {externalDragActive && (
         <div className="external-drop-overlay" role="status" aria-live="polite">
           <div>
@@ -1756,7 +1816,7 @@ function App() {
         />
       </aside>
 
-      <main className="workspace">
+      <main className="workspace" id="main-content" tabIndex={-1}>
         <header className="workspace-header">
           <div>
             <strong>{activeConversation.title}</strong>
@@ -1834,7 +1894,18 @@ function App() {
                 </span>
               )) : null}
               {missingDocumentIds.map((documentId) => (
-                <span className="scope-chip is-missing" key={documentId}><Icon name="document" />已删除或不可用的文档</span>
+                <span className="scope-chip is-missing" key={documentId}>
+                  <Icon name="document" />
+                  <span className="scope-chip-copy">已删除或不可用的文档</span>
+                  <button
+                    className="scope-remove-button"
+                    type="button"
+                    onClick={() => changeDocumentScope(selectedIds.filter((id) => id !== documentId))}
+                    aria-label="从范围移除不可用文档"
+                  >
+                    <Icon name="close" />
+                  </button>
+                </span>
               ))}
               {selectedIds.length === 0 && <span className="empty-scope">{paperSearchActive ? '找论文技能不要求先选择本地文档' : '打开输入框上方的最近文档，点击或拖入至少一篇资料'}</span>}
             </div>
@@ -2103,7 +2174,7 @@ function App() {
 
       {settingsOpen && (
         <div className="modal-backdrop settings-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false) }}>
-          <section className="settings-modal" role="dialog" aria-modal="true" aria-label={copy.settings.title}>
+          <section className={`settings-modal ${settingsPanel === 'debug' ? 'is-debug' : ''}`} role="dialog" aria-modal="true" aria-label={copy.settings.title}>
             <header className="settings-heading">
               <div><span>{copy.settings.eyebrow}</span><h2>{copy.settings.title}</h2><p>{copy.settings.description}</p></div>
               <button type="button" onClick={() => setSettingsOpen(false)} aria-label={copy.settings.close}><Icon name="close" /></button>
@@ -2124,6 +2195,9 @@ function App() {
                 <button className={settingsPanel === 'persona' ? 'is-active' : ''} type="button" onClick={() => setSettingsPanel('persona')} aria-current={settingsPanel === 'persona' ? 'page' : undefined}>
                   <Icon name="spark" /><span><strong>{copy.settings.persona}</strong><small>{copy.settings.personaDescription}</small></span>
                 </button>
+                {debugMode && <button className={settingsPanel === 'debug' ? 'is-active' : ''} type="button" onClick={() => setSettingsPanel('debug')} aria-current={settingsPanel === 'debug' ? 'page' : undefined}>
+                  <Icon name="reasoning" /><span><strong>{copy.settings.debug}</strong><small>{copy.settings.debugDescription}</small></span>
+                </button>}
               </nav>
 
               <div className="settings-content">
@@ -2159,6 +2233,10 @@ function App() {
                   <div><strong>{copy.settings.defaultCitationFormat}</strong><small>{copy.settings.defaultCitationFormatDescription}</small></div>
                   <CustomSelect value={defaultCitationFormat} options={[...citationFormatOptions]} onChange={(value) => setDefaultCitationFormat(value as CitationFormat)} ariaLabel={copy.settings.defaultCitationFormat} compact />
                 </div>
+                <div className="debug-mode-setting">
+                  <div><strong>{copy.settings.debugMode}</strong><small>{copy.settings.debugModeDescription}</small></div>
+                  <button className={debugMode ? 'is-enabled' : ''} type="button" role="switch" aria-checked={debugMode} onClick={() => setDebugMode((current) => !current)}><i aria-hidden="true" /><span>{debugMode ? copy.settings.enabled : copy.settings.disabled}</span></button>
+                </div>
                 <div className="data-cache-setting">
                   <div><strong>{copy.settings.dataAndCache}</strong><small>{copy.settings.dataAndCacheDescription}</small></div>
                   <button type="button" onClick={() => setClearDataConfirmOpen(true)}><Icon name="trash" />{copy.settings.clearWorkspaceData}</button>
@@ -2166,79 +2244,28 @@ function App() {
               </section>}
 
               {settingsPanel === 'model' && <section className="settings-section model-settings">
-              <div className="settings-section-title"><Icon name="spark" /><div><strong>{copy.settings.model}</strong><small>{copy.settings.modelIntro}</small></div></div>
-              <div className="model-profile-manager">
-                <div className="settings-field">
-                  <span>{copy.settings.savedProfiles}</span>
-                  <CustomSelect
-                    value={editingModelProfileId}
-                    options={modelProfiles.map((profile) => ({ value: profile.id, label: profile.name, description: profile.modelName || copy.settings.noModel }))}
-                    onChange={editModelProfile}
-                    ariaLabel={copy.settings.editProfile}
-                    compact
-                  />
+                <div className="model-settings-heading">
+                  <div className="settings-section-title"><Icon name="spark" /><div><strong>{copy.settings.model}</strong><small>{copy.settings.modelIntro}</small></div></div>
+                  {configuredModelProfiles.length > 0 && <button type="button" onClick={addModelProfile}><Icon name="plus" />{copy.settings.addProfile}</button>}
                 </div>
-                <button type="button" onClick={addModelProfile} aria-label={copy.settings.addProfile}><Icon name="plus" /></button>
-                <button
-                  className={profileDeleteArmed ? 'is-armed' : ''}
-                  type="button"
-                  onClick={deleteEditingModelProfile}
-                  disabled={modelProfiles.length <= 1}
-                  aria-label={profileDeleteArmed ? copy.settings.confirmDeleteProfile : copy.settings.deleteProfile}
-                  title={profileDeleteArmed ? copy.settings.deleteAgain : copy.settings.deleteConfiguration}
-                  ><Icon name="trash" /></button>
-              </div>
-              {profileDeleteArmed && <p className="profile-delete-hint">{copy.settings.deleteProfileHint} “{draftProfileName || copy.settings.unnamedProfile}”.</p>}
-              <label className="settings-field profile-name-field">
-                <span>{copy.settings.configurationName}</span>
-                <input value={draftProfileName} onChange={(event) => { setDraftProfileName(event.target.value); setProfileDeleteArmed(false) }} placeholder={copy.settings.configurationPlaceholder} aria-label={copy.settings.configurationName} />
-              </label>
-              <div className="settings-field provider-field">
-                <span>{copy.settings.providerPreset}</span>
-                <CustomSelect
-                  value={draftProviderId}
-                  options={modelProviders.map((provider) => ({ value: provider.id, label: provider.name, description: provider.description }))}
-                  onChange={chooseModelProvider}
-                  ariaLabel={copy.settings.providerLabel}
-                />
-              </div>
-              <div className="model-config-grid">
-                <div className="settings-field">
-                  <span>{copy.settings.protocol}</span>
-                  <CustomSelect
-                    value={draftProviderProtocol}
-                    options={[
-                      { value: 'openai', label: 'OpenAI Compatible' },
-                      { value: 'anthropic', label: 'Anthropic Messages' },
-                    ]}
-                    onChange={(value) => setDraftProviderProtocol(value as ProviderProtocol)}
-                    ariaLabel={copy.settings.protocol}
-                    compact
-                  />
-                </div>
-                <label className="settings-field model-name-field">
-                  <span>Model Name</span>
-                  <input value={draftModelName} onChange={(event) => setDraftModelName(event.target.value)} placeholder="例如 gpt-5-mini" spellCheck={false} aria-label="Model Name" />
-                </label>
-              </div>
-              <label className="settings-field">
-                <span>Base URL</span>
-                <input value={draftProviderBaseUrl} onChange={(event) => setDraftProviderBaseUrl(event.target.value)} placeholder="https://api.example.com/v1" spellCheck={false} aria-label="Base URL" />
-              </label>
-              <div className="settings-section-title credential-title"><Icon name="key" /><div><strong>API Key</strong><small>{copy.settings.apiKeyDescription}</small></div></div>
-              <div className="api-key-field">
-                <input
-                  type={showApiKey ? 'text' : 'password'}
-                  value={draftApiKey}
-                  onChange={(event) => setDraftApiKey(event.target.value)}
-                  placeholder={modelProviders.find((provider) => provider.id === draftProviderId)?.keyPlaceholder ?? copy.settings.apiKeyPlaceholder}
-                  autoComplete="off"
-                  spellCheck={false}
-                  aria-label="Model API Key"
-                />
-                <button type="button" onClick={() => setShowApiKey((current) => !current)} aria-label={showApiKey ? copy.settings.hideApiKey : copy.settings.showApiKey}><Icon name={showApiKey ? 'eyeOff' : 'preview'} /></button>
-              </div>
-              <div className="key-security-note"><Icon name="shield" /><span>{copy.settings.securityNote}</span></div>
+
+                {configuredModelProfiles.length === 0 ? <div className="model-profile-empty">
+                  <Icon name="key" />
+                  <strong>{copy.settings.noConfiguredModels}</strong>
+                  <small>{copy.settings.noConfiguredModelsDescription}</small>
+                  <button type="button" onClick={addModelProfile}><Icon name="plus" />{copy.settings.addProfile}</button>
+                </div> : <div className="model-profile-list">
+                  {configuredModelProfiles.map((profile) => {
+                    const provider = modelProviders.find((item) => item.id === profile.providerId)
+                    const isActive = profile.id === activeModelProfileId
+                    return <button type="button" onClick={() => openModelProfileEditor(profile.id)} key={profile.id}>
+                      <span className="model-profile-mark">{profile.name.trim().slice(0, 1).toLocaleUpperCase()}</span>
+                      <span><strong>{profile.name}</strong><small>{provider?.name ?? profile.protocol} · {profile.modelName}</small></span>
+                      {isActive && <em>{copy.settings.currentModel}</em>}
+                      <Icon name="arrow" />
+                    </button>
+                  })}
+                </div>}
               </section>}
 
               {settingsPanel === 'persona' && <section className="settings-section persona-settings">
@@ -2276,9 +2303,62 @@ function App() {
                   <small>{copy.settings.displayNameDescription}</small>
                 </label>
               </section>}
+
+              {settingsPanel === 'debug' && debugMode && <DebugEvaluationPanel
+                documents={documents}
+                language={language}
+                apiKey={apiKey}
+                apiKeyConfigured={apiKeyConfigured}
+                providerProtocol={providerProtocol}
+                providerBaseUrl={providerBaseUrl}
+                modelName={modelName}
+              />}
               </div>
             </div>
 
+          </section>
+        </div>
+      )}
+
+      {settingsOpen && modelEditorOpen && (
+        <div className="modal-backdrop model-editor-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeModelProfileEditor() }}>
+          <section className="model-editor-modal" role="dialog" aria-modal="true" aria-labelledby="model-editor-title">
+            <header>
+              <div><span>{copy.settings.modelEditorEyebrow}</span><h2 id="model-editor-title">{modelEditorMode === 'create' ? copy.settings.addProfile : copy.settings.editProfile}</h2><p>{copy.settings.modelEditorDescription}</p></div>
+              <button type="button" onClick={closeModelProfileEditor} aria-label={copy.settings.clearDataCancel}><Icon name="close" /></button>
+            </header>
+            <div className="model-editor-body">
+              <label className="settings-field profile-name-field">
+                <span>{copy.settings.configurationName}</span>
+                <input value={draftProfileName} onChange={(event) => { setDraftProfileName(event.target.value); setProfileDeleteArmed(false); setModelEditorError('') }} placeholder={copy.settings.configurationPlaceholder} aria-label={copy.settings.configurationName} />
+              </label>
+              <div className="settings-field provider-field">
+                <span>{copy.settings.providerPreset}</span>
+                <CustomSelect value={draftProviderId} options={modelProviders.map((provider) => ({ value: provider.id, label: provider.name, description: provider.description }))} onChange={(value) => { chooseModelProvider(value); setModelEditorError('') }} ariaLabel={copy.settings.providerLabel} />
+              </div>
+              <div className="model-config-grid">
+                <div className="settings-field">
+                  <span>{copy.settings.protocol}</span>
+                  <CustomSelect value={draftProviderProtocol} options={[{ value: 'openai', label: 'OpenAI Compatible' }, { value: 'anthropic', label: 'Anthropic Messages' }]} onChange={(value) => { setDraftProviderProtocol(value as ProviderProtocol); setModelEditorError('') }} ariaLabel={copy.settings.protocol} compact />
+                </div>
+                <label className="settings-field model-name-field"><span>Model Name</span><input value={draftModelName} onChange={(event) => { setDraftModelName(event.target.value); setModelEditorError('') }} placeholder="例如 gpt-5-mini" spellCheck={false} aria-label="Model Name" /></label>
+              </div>
+              <label className="settings-field"><span>Base URL</span><input value={draftProviderBaseUrl} onChange={(event) => { setDraftProviderBaseUrl(event.target.value); setModelEditorError('') }} placeholder="https://api.example.com/v1" spellCheck={false} aria-label="Base URL" /></label>
+              <div className="settings-section-title credential-title"><Icon name="key" /><div><strong>API Key</strong><small>{copy.settings.apiKeyDescription}</small></div></div>
+              <div className="api-key-field">
+                <input type={showApiKey ? 'text' : 'password'} value={draftApiKey} onChange={(event) => { setDraftApiKey(event.target.value); setModelEditorError('') }} placeholder={modelProviders.find((provider) => provider.id === draftProviderId)?.keyPlaceholder ?? copy.settings.apiKeyPlaceholder} autoComplete="off" spellCheck={false} aria-label="Model API Key" />
+                <button type="button" onClick={() => setShowApiKey((current) => !current)} aria-label={showApiKey ? copy.settings.hideApiKey : copy.settings.showApiKey}><Icon name={showApiKey ? 'eyeOff' : 'preview'} /></button>
+              </div>
+              <div className="key-security-note"><Icon name="shield" /><span>{copy.settings.securityNote}</span></div>
+              {modelEditorError && <p className="model-editor-error">{modelEditorError}</p>}
+              {profileDeleteArmed && <p className="profile-delete-hint">{copy.settings.deleteProfileHint} “{draftProfileName || copy.settings.unnamedProfile}”.</p>}
+            </div>
+            <footer>
+              {modelEditorMode === 'edit' && <button className={profileDeleteArmed ? 'danger is-armed' : 'danger'} type="button" onClick={deleteEditingModelProfile}><Icon name="trash" />{profileDeleteArmed ? copy.settings.confirmDeleteProfile : copy.settings.deleteProfile}</button>}
+              <span />
+              <button type="button" onClick={closeModelProfileEditor}>{copy.settings.clearDataCancel}</button>
+              <button className="primary" type="button" onClick={saveModelProfile}>{copy.settings.saveModelConfiguration}</button>
+            </footer>
           </section>
         </div>
       )}

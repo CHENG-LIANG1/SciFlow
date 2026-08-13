@@ -23,6 +23,7 @@ export const storageKeys = {
   latestHandledDocument: 'sciflow-latest-handled-document-v1',
   sidebarWidth: 'sciflow-sidebar-width-v1',
   favoritesWidth: 'sciflow-favorites-width-v2',
+  debugMode: 'sciflow-debug-mode-v1',
 } as const
 
 export function loadPanelWidth(key: string, fallback: number, min: number, max: number) {

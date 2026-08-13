@@ -4,10 +4,10 @@ export function MermaidDiagram({ chart }: { chart: string }) {
   const reactId = useId()
   const [svg, setSvg] = useState('')
   const [error, setError] = useState(false)
-  const [appTheme, setAppTheme] = useState(() => document.documentElement.dataset.theme ?? 'codex')
+  const [appTheme, setAppTheme] = useState(() => document.documentElement.dataset.theme ?? 'vue')
 
   useEffect(() => {
-    const observer = new MutationObserver(() => setAppTheme(document.documentElement.dataset.theme ?? 'codex'))
+    const observer = new MutationObserver(() => setAppTheme(document.documentElement.dataset.theme ?? 'vue'))
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
     return () => observer.disconnect()
   }, [])
@@ -17,13 +17,16 @@ export function MermaidDiagram({ chart }: { chart: string }) {
     const renderDiagram = async () => {
       try {
         const { default: mermaid } = await import('mermaid')
-        const themeColors = appTheme === 'github'
-          ? { background: '#0d1117', primary: '#1b3049', text: '#e6edf3', border: '#58a6ff', secondary: '#21262d', line: '#8b949e' }
-          : appTheme === 'vue'
-            ? { background: '#0f1715', primary: '#203b31', text: '#e7f0ec', border: '#42b883', secondary: '#1e2b27', line: '#93a59e' }
-            : appTheme === 'vercel'
-              ? { background: '#050505', primary: '#292929', text: '#ededed', border: '#ededed', secondary: '#171717', line: '#a1a1aa' }
-              : { background: '#171615', primary: '#3a2d27', text: '#f1f1f1', border: '#f97316', secondary: '#292624', line: '#a4a4a4' }
+        const rootStyle = getComputedStyle(document.documentElement)
+        const token = (name: string) => rootStyle.getPropertyValue(name).trim()
+        const themeColors = {
+          background: token('--paper'),
+          primary: token('--surface-selected'),
+          text: token('--ink'),
+          border: token('--accent'),
+          secondary: token('--surface-muted'),
+          line: token('--muted'),
+        }
         mermaid.initialize({
           startOnLoad: false,
           securityLevel: 'strict',
@@ -31,7 +34,7 @@ export function MermaidDiagram({ chart }: { chart: string }) {
           themeVariables: {
             background: themeColors.background, primaryColor: themeColors.primary, primaryTextColor: themeColors.text,
             primaryBorderColor: themeColors.border, secondaryColor: themeColors.secondary, tertiaryColor: themeColors.background,
-            lineColor: themeColors.line, textColor: themeColors.text, fontFamily: 'Source Sans 3, PingFang SC, sans-serif',
+            lineColor: themeColors.line, textColor: themeColors.text, fontFamily: 'JetBrains Mono Variable, PingFang SC, monospace',
           },
           flowchart: { htmlLabels: false, curve: 'basis', padding: 16 },
         })

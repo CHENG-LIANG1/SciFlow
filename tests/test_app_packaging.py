@@ -13,6 +13,8 @@ def test_api_routes_are_available_under_api_prefix() -> None:
     assert "/api/db-test" in paths
     assert "/api/documents" in paths
     assert "/api/documents/ask-multiple/stream" in paths
+    assert "/api/evaluations/cases/default" in paths
+    assert "/api/evaluations/run" in paths
 
 
 def test_compiled_frontend_is_served_when_dist_exists(

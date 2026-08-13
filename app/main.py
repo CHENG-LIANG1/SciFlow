@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.document_processing_service import recover_interrupted_documents
 from app.routers.documents import next_duplicate_title, router as documents_router
+from app.routers.evaluations import router as evaluations_router
 from app.routers.rag import router as rag_router
 from app.routers.retrieval import router as retrieval_router
 from app.routers.research import router as research_router
@@ -41,6 +42,7 @@ def include_api_routes(application: FastAPI, prefix: str = "") -> None:
     application.include_router(retrieval_router, prefix=prefix)
     application.include_router(rag_router, prefix=prefix)
     application.include_router(research_router, prefix=prefix)
+    application.include_router(evaluations_router, prefix=prefix)
 
 
 def create_app() -> FastAPI:

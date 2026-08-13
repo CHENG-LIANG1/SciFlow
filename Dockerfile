@@ -29,6 +29,7 @@ RUN python -m pip install --upgrade pip \
 COPY alembic.ini ./
 COPY alembic ./alembic
 COPY app ./app
+COPY evals ./evals
 COPY --from=frontend-build /build/dist ./dist
 
 EXPOSE 8000

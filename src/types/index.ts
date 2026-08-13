@@ -96,7 +96,47 @@ export type PreviewTooltip = {
 
 export type ResearchPersona = { id: string; name: string; description: string; prompt: string }
 export type ProviderProtocol = 'openai' | 'anthropic'
-export type SettingsPanel = 'model' | 'persona' | 'profile' | 'general'
+export type SettingsPanel = 'model' | 'persona' | 'profile' | 'general' | 'debug'
+
+export type EvaluationCase = {
+  id: string
+  question: string
+  [key: string]: unknown
+}
+
+export type EvaluationCaseResult = {
+  id: string
+  question: string
+  answer?: string
+  status: 'PASS' | 'FAIL'
+  failures: string[]
+  duration_ms: number
+  retrieval_metrics?: {
+    evaluated: boolean
+    hit_at_k: boolean | null
+    first_relevant_rank: number | null
+    reciprocal_rank: number | null
+  }
+}
+
+export type EvaluationReport = {
+  filename?: string
+  document_id?: string
+  started_at?: string
+  finished_at?: string
+  config: Record<string, unknown>
+  summary: Record<string, number>
+  cases: EvaluationCaseResult[]
+  analysis?: string
+}
+
+export type EvaluationReportSummary = {
+  filename: string
+  finished_at?: string
+  document_id?: string
+  config: Record<string, unknown>
+  summary: Record<string, number>
+}
 
 export type ModelProvider = {
   id: string
